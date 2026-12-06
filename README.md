@@ -1,0 +1,122 @@
+# pqaudit
+
+Quantum computers will break RSA, elliptic-curve keys and today's key exchange.
+pqaudit finds where you use them, in a project's files and on live servers,
+ranks what it finds by urgency, and says what to move to.
+
+It only reads. It never changes a file or logs in anywhere, and it connects
+only to the servers you ask it to probe.
+
+## Install
+
+You need [Go](https://go.dev/dl/) 1.27 or later.
+
+```
+go install .
+```
+
+This puts `pqaudit` in `~/go/bin`. Or build it in place with `go build -o pqaudit .`.
+
+## Scan a project
+
+```
+pqaudit ./my-project
+```
+
+```
+HIGH      RSA-2048          root CA                        config/server.crt, config/server.key
+          Fix: Plan a post-quantum root (ML-DSA, FIPS 204) and start putting it on clients now, ...
+
+MEDIUM    RSA-3072          SSH key                        id_rsa, id_rsa.pub
+          Fix: No post-quantum SSH key type exists yet (OpenSSH 10.3 offers none), so keep this key ...
+
+-- For information (low / ok) --
+
+LOW       ECDSA P-256       test private key               test/fixture.pem
+          Fix: Plan migration to ML-DSA (FIPS 204) or SLH-DSA (FIPS 205) for signatures.
+
+Scanned 6 files: 5 findings in 3 groups (2 high, 2 medium, 1 low).
+Didn't read 1 file listed in .gitignore, where secrets are often kept (--verbose lists it, --no-gitignore reads it).
+```
+
+The riskiest findings come first. The same key in several files counts once.
+Add `--verbose` to see why each finding got its rating, its fingerprint and
+every file it's in.
+
+**Files in `.gitignore` are skipped by default.** Secrets such as `.env` often
+live there, so use `--no-gitignore` for a full audit.
+
+## Check live servers
+
+```
+pqaudit probe example.com git@github.com 10.0.0.5:8443
+```
+
+A plain host name means TLS on port 443. Port 22, `user@host` or `ssh://` means
+SSH. pqaudit reads the server's handshake and hangs up, the way a port check would.
+
+Key exchange is the most urgent part, because traffic recorded today can be
+decrypted once a large quantum computer exists. A server that offers a
+post-quantum hybrid (`X25519MLKEM768` for TLS, `mlkem768x25519-sha256` for SSH)
+is rated ok. Classical key exchange only is high. TLS 1.0 and 1.1, and SSH
+servers that still accept `diffie-hellman-group1-sha1`, are critical.
+
+## Use it in the browser
+
+```
+pqaudit ui
+```
+
+This opens the same scanner as a web page with risk filters, search, server
+probes and JSON export. Only your machine can reach it, and only through the
+link it prints, which carries a new secret token each time it starts.
+
+## Risk levels
+
+| Risk | Meaning | Examples |
+|---|---|---|
+| critical | Broken today | RSA under 2048 bits, DSA, SHA-1 certificates |
+| high | Breakable later, and urgent | Classical key exchange, keys that can encrypt, code-signing keys, your own root CAs |
+| medium | Breakable later, less urgent | Signing keys such as ECDSA and Ed25519 |
+| low | Someone else's, test-only or expired | `known_hosts`, CA bundles, test files, expired certificates |
+| ok | Already post-quantum | ML-KEM, ML-DSA, SLH-DSA, LMS, XMSS |
+
+Where a key is found can change its rating. A code-signing key or your own root
+CA is high, because devices keep trusting them for years. The same algorithm in
+a test folder is low. `--verbose` says when this happens and why.
+
+## What it reads
+
+- Certificates and keys in PEM, DER, PKCS #1, PKCS #8 and OpenSSH format, including encrypted keys
+- Java keystores and PKCS #12 files, without the password (anything locked behind it is flagged for review)
+- SSH files: `*.pub`, `authorized_keys`, `known_hosts`
+- Keys pasted into source code, JSON, YAML and `.env` files
+
+It skips `.git`, `node_modules`, Python virtualenvs and files over 2 MiB. The
+report always says what it didn't read.
+
+## Options
+
+| Flag | What it does |
+|---|---|
+| `--format json` | Machine-readable output, one entry per finding |
+| `--min-risk high` | Hide findings below a level |
+| `--fail-on high` | Exit with code 1 if anything is at or above a level (for CI) |
+| `--no-gitignore` | Also scan files listed in `.gitignore` |
+| `--max-size 10` | Read files up to 10 MiB (default 2) |
+| `-v`, `--verbose` | Reasons, fingerprints and every location |
+| `--no-banner` | Skip the logo |
+
+`pqaudit probe` takes `--format`, `--min-risk`, `--fail-on`, `-v` and `--timeout` (default 10s).
+`pqaudit ui` takes `--port` and `--no-open`.
+
+Exit codes: `0` done, `1` the `--fail-on` level was reached, `2` usage or scan error.
+
+## Development
+
+```
+go test ./...
+```
+
+Planned next: checks for crypto in source code and config files (Go, Python,
+JS/TS, Java, SSH, nginx), SARIF and CycloneDX output, and a GitHub Action.
