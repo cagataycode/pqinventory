@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>pqaudit</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header class="masthead">
+  <div class="brand">
+    <h1 class="visually-hidden">pqaudit</h1>
+<pre class="wordmark" aria-hidden="true">██████╗  ██████╗  █████╗ ██╗   ██╗██████╗ ██╗████████╗
+██╔══██╗██╔═══██╗██╔══██╗██║   ██║██╔══██╗██║╚══██╔══╝
+██████╔╝██║   ██║███████║██║   ██║██║  ██║██║   ██║   
+██╔═══╝ ██║▄▄ ██║██╔══██║██║   ██║██║  ██║██║   ██║   
+██║     ╚██████╔╝██║  ██║╚██████╔╝██████╔╝██║   ██║   
+╚═╝      ╚══▀▀═╝ ╚═╝  ╚═╝ ╚═════╝ ╚═════╝ ╚═╝   ╚═╝   </pre>
+    <p class="tagline">Post-quantum crypto scanner <span id="version" class="version"></span></p>
+  </div>
+
+  <div class="controls">
+    <fieldset class="mode">
+      <legend class="visually-hidden">What to check</legend>
+      <label><input type="radio" name="mode" value="files" checked> Files</label>
+      <label><input type="radio" name="mode" value="servers"> Servers</label>
+    </fieldset>
+
+    <form id="scan-form" class="scan-form" role="search" aria-label="Scan a folder" data-mode="files">
+      <label for="path" class="field-label">Folder or file to scan</label>
+      <div class="row">
+        <input id="path" name="path" type="text" list="dirs" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="~/projects/my-app">
+        <datalist id="dirs"></datalist>
+        <button type="submit" class="primary" data-idle="Scan" data-busy="Scanning…">Scan</button>
+        <button type="button" class="cancel" hidden>Cancel</button>
+      </div>
+      <div class="row options">
+        <label class="check"><input type="checkbox" id="gitignore" checked> Skip files listed in .gitignore</label>
+        <span class="shortcuts">Try
+          <button type="button" class="link" data-path="~/.ssh">~/.ssh</button>
+          <button type="button" class="link" data-path="/etc/ssl/cert.pem">system CA bundle</button>
+        </span>
+      </div>
+    </form>
+
+    <form id="probe-form" class="scan-form" aria-label="Probe servers" data-mode="servers" hidden>
+      <label for="targets" class="field-label">Servers to probe</label>
+      <div class="row top">
+        <textarea id="targets" name="targets" rows="2" autocomplete="off" autocapitalize="off" spellcheck="false"
+          placeholder="example.com  git@github.com  10.0.0.5:8443" aria-describedby="targets-hint"></textarea>
+        <button type="submit" class="primary" data-idle="Probe" data-busy="Probing…">Probe</button>
+        <button type="button" class="cancel" hidden>Cancel</button>
+      </div>
+      <div class="row options">
+        <p id="targets-hint" class="hint">Separate servers with spaces or new lines. TLS on port 443 unless you give a port;
+          port 22, <code>user@host</code> or <code>ssh://</code> means SSH. pqaudit reads the handshake and hangs up: it never logs in.</p>
+        <span class="shortcuts">Try
+          <button type="button" class="link" data-targets="github.com git@github.com cloudflare.com">github.com and cloudflare.com</button>
+        </span>
+      </div>
+    </form>
+  </div>
+</header>
+
+<main>
+  <p id="status" class="status" role="status" aria-live="polite"></p>
+
+  <section id="results" class="results" aria-labelledby="results-heading" hidden>
+    <h2 id="results-heading" class="visually-hidden">Results</h2>
+    <p id="scan-meta" class="meta"></p>
+
+    <div id="tiles" class="tiles" role="group" aria-label="Findings by risk. Select to filter."></div>
+    <div id="bar" class="bar" role="group" aria-label="Risk distribution"></div>
+
+    <div class="toolbar">
+      <input type="search" id="filter" placeholder="Filter by file, algorithm or fingerprint" aria-label="Filter groups">
+      <label class="check" id="hide-third-label"><input type="checkbox" id="hide-third"> Hide third-party</label>
+      <button type="button" id="clear-filters" class="link" hidden>Clear filters</button>
+      <span class="spacer"></span>
+      <button type="button" id="toggle-all" aria-expanded="false">Expand all</button>
+      <button type="button" id="export">Export JSON</button>
+    </div>
+
+    <div id="groups" class="groups"></div>
+
+    <details id="warnings" class="warnings" hidden>
+      <summary></summary>
+      <ul></ul>
+    </details>
+  </section>
+</main>
+
+<footer class="footer">
+  Runs on this machine. Scans only read files here; probes connect only to the servers you list. Nothing else is sent anywhere.
+  Stop it with Ctrl+C in the terminal.
+</footer>
+
+<div id="tip" class="tip" role="tooltip" hidden></div>
+</body>
+</html>
