@@ -655,6 +655,20 @@ func TestRealMLDSAKey(t *testing.T) {
 	}
 }
 
+func TestOpenSSHPostQuantumKeys(t *testing.T) {
+	for typ, want := range map[string]string{
+		"ssh-mldsa44-ed25519":             "ML-DSA-44",
+		"ssh-mldsa44-ed25519@openssh.com": "ML-DSA", // experimental, OpenSSH 10.4-10.5
+	} {
+		blob := cat(sshString([]byte(typ)), sshString(make([]byte, 1312+32)))
+		line := typ + " " + base64.StdEncoding.EncodeToString(blob) + " me@laptop\n"
+		fs := scanBytes("id_mldsa44_ed25519.pub", []byte(line))
+		if len(fs) != 1 || fs[0].Algorithm != want || fs[0].Risk != finding.OK {
+			t.Errorf("%s: got %+v", typ, fs)
+		}
+	}
+}
+
 func TestIgnoresNonKeys(t *testing.T) {
 	cases := map[string]string{
 		"notes.txt":  "-----BEGIN PGP SIGNATURE-----\nabc\n-----END PGP SIGNATURE-----\n",

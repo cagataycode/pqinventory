@@ -104,6 +104,11 @@ func sshBlobAlg(blob []byte) (keyInfo, string, error) {
 		return keyInfo{alg: "ECDSA", bits: 384, curve: "P-384"}, typ, nil
 	case "ecdsa-sha2-nistp521":
 		return keyInfo{alg: "ECDSA", bits: 521, curve: "P-521"}, typ, nil
+	case "ssh-mldsa44-ed25519":
+		return keyInfo{alg: "ML-DSA-44", detail: "hybrid with Ed25519"}, typ, nil
+	}
+	if strings.Contains(base, "mldsa") { // OpenSSH 10.4 and 10.5's experimental names
+		return keyInfo{alg: "ML-DSA", detail: "experimental OpenSSH 10.4-10.5 key type; OpenSSH 10.6 needs it regenerated"}, typ, nil
 	}
 	return keyInfo{alg: "unknown", detail: typ}, typ, nil
 }

@@ -225,7 +225,9 @@ func hostKeyAlg(name string) (alg, curve string, bits int, ok bool) {
 		return "RSA", "", 0, true
 	case name == "ssh-dss":
 		return "DSA", "", 0, true
-	case strings.Contains(name, "mldsa"):
+	case name == "ssh-mldsa44-ed25519":
+		return "ML-DSA-44", "", 0, true
+	case strings.Contains(name, "mldsa"): // experimental names from OpenSSH 10.4 and 10.5
 		return "ML-DSA", "", 0, true
 	}
 	return "", "", 0, false
