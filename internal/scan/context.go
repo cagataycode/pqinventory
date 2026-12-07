@@ -25,8 +25,9 @@ var testDirs = map[string]bool{
 	"fixture": true, "fixtures": true, "spec": true, "specs": true, "mocks": true,
 }
 
-const sshLoginFix = "No post-quantum SSH key type exists yet (OpenSSH 10.3 offers none), so keep this key and replace it when one arrives. " +
-	"What matters now is key exchange: check that `ssh -G <host> | grep kexalgorithms` lists mlkem768x25519-sha256 first (default since OpenSSH 10.0)."
+const sshLoginFix = "OpenSSH 10.6 (Oct 2026) added a post-quantum key type, ssh-mldsa44-ed25519 (ML-DSA-44 with Ed25519). " +
+	"Make one with `ssh-keygen -t mldsa44-ed25519`, add it to authorized_keys beside this key, and retire this key once every client and server you use runs OpenSSH 10.6 or later. " +
+	"Key exchange matters more: check that `ssh -G <host> | grep kexalgorithms` lists mlkem768x25519-sha256 first (default since OpenSSH 10.0)."
 
 func applyContext(name string, fs []finding.Finding) {
 	name = filepath.ToSlash(name)

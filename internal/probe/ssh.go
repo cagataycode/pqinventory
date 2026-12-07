@@ -25,8 +25,8 @@ const sshKexInit = 20
 const (
 	fixSSHKEM = "Upgrade the server to OpenSSH 9.9 or later, which adds mlkem768x25519-sha256 (the default from OpenSSH 10.0), " +
 		"or add it to KexAlgorithms in sshd_config."
-	fixSSHHostKey = "No post-quantum SSH host key type exists yet (OpenSSH 10.3 offers none), so keep this host key and replace it when one arrives. " +
-		"Key exchange is what matters now."
+	fixSSHHostKey = "Add a post-quantum ssh-mldsa44-ed25519 host key (OpenSSH 10.6 or later: `ssh-keygen -t mldsa44-ed25519`, then a HostKey line in sshd_config) beside this one. " +
+		"Keep this key until clients older than 10.6 are gone. Key exchange matters more."
 )
 
 func probeSSH(ctx context.Context, t Target, timeout time.Duration) ([]finding.Finding, error) {
