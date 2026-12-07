@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"pqaudit/internal/finding"
-	"pqaudit/internal/rules"
+	"github.com/cagataycode/pqaudit/internal/finding"
+	"github.com/cagataycode/pqaudit/internal/rules"
 )
 
 // An SSH server lists the key exchanges and host key types it supports in its

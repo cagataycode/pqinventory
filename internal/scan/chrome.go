@@ -6,7 +6,7 @@ import (
 	"crypto/x509"
 	"time"
 
-	"pqaudit/internal/finding"
+	"github.com/cagataycode/pqaudit/internal/finding"
 )
 
 // Chrome blocks TLS certificate chains to a public root that include a CA

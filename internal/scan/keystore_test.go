@@ -16,7 +16,7 @@ import (
 	"time"
 	"unicode/utf16"
 
-	"pqaudit/internal/finding"
+	"github.com/cagataycode/pqaudit/internal/finding"
 )
 
 // selfSigned makes a certificate for key, which signs it.

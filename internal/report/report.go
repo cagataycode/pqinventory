@@ -10,8 +10,8 @@ import (
 	"strconv"
 	"strings"
 
-	"pqaudit/internal/finding"
-	"pqaudit/internal/scan"
+	"github.com/cagataycode/pqaudit/internal/finding"
+	"github.com/cagataycode/pqaudit/internal/scan"
 )
 
 // Summary counts findings by risk.

@@ -12,7 +12,7 @@ import (
 	"sort"
 	"strings"
 
-	"pqaudit/internal/finding"
+	"github.com/cagataycode/pqaudit/internal/finding"
 )
 
 // Options control a scan.

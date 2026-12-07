@@ -6,10 +6,10 @@ import (
 	"io"
 	"time"
 
-	"pqaudit/internal/banner"
-	"pqaudit/internal/finding"
-	"pqaudit/internal/probe"
-	"pqaudit/internal/report"
+	"github.com/cagataycode/pqaudit/internal/banner"
+	"github.com/cagataycode/pqaudit/internal/finding"
+	"github.com/cagataycode/pqaudit/internal/probe"
+	"github.com/cagataycode/pqaudit/internal/report"
 )
 
 // runProbe checks live servers: pqaudit probe example.com git@example.com

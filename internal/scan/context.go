@@ -7,8 +7,8 @@ import (
 	"strings"
 	"unicode"
 
-	"pqaudit/internal/finding"
-	"pqaudit/internal/rules"
+	"github.com/cagataycode/pqaudit/internal/finding"
+	"github.com/cagataycode/pqaudit/internal/rules"
 )
 
 // The same algorithm matters more or less depending on where it is.

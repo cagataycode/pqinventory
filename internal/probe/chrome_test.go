@@ -16,8 +16,8 @@ import (
 	"testing"
 	"time"
 
-	"pqaudit/internal/finding"
-	"pqaudit/internal/scan"
+	"github.com/cagataycode/pqaudit/internal/finding"
+	"github.com/cagataycode/pqaudit/internal/scan"
 )
 
 // publicRoot and publicRootKey are a P-256 root put in the trust store that

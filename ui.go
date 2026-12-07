@@ -11,8 +11,8 @@ import (
 	"runtime"
 	"syscall"
 
-	"pqaudit/internal/banner"
-	"pqaudit/internal/ui"
+	"github.com/cagataycode/pqaudit/internal/banner"
+	"github.com/cagataycode/pqaudit/internal/ui"
 )
 
 // runUI serves the web interface until Ctrl+C.
