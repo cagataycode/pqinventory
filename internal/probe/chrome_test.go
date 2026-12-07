@@ -16,12 +16,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cagataycode/pqaudit/internal/finding"
-	"github.com/cagataycode/pqaudit/internal/scan"
+	"github.com/cagataycode/pqinventory/internal/finding"
+	"github.com/cagataycode/pqinventory/internal/scan"
 )
 
 // publicRoot and publicRootKey are a P-256 root put in the trust store that
-// TestMain points pqaudit at, so tests don't depend on the machine's roots.
+// TestMain points pqinventory at, so tests don't depend on the machine's roots.
 var (
 	publicRootKey, _ = ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	publicRoot       *x509.Certificate
@@ -38,7 +38,7 @@ func TestMain(m *testing.M) {
 		panic(err)
 	}
 	publicRoot, _ = x509.ParseCertificate(der)
-	dir, err := os.MkdirTemp("", "pqaudit-probe")
+	dir, err := os.MkdirTemp("", "pqinventory-probe")
 	if err != nil {
 		panic(err)
 	}

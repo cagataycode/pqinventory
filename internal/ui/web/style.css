@@ -1,4 +1,4 @@
-/* pqaudit web UI. Light and dark follow the system setting. */
+/* pqinventory web UI. Light and dark follow the system setting. */
 
 :root {
   color-scheme: light dark;
@@ -99,7 +99,7 @@ code {
 
 .wordmark {
   margin: 0;
-  font: 700 clamp(5.5px, 1.4vw, 9px) / 1 var(--mono);
+  font: 700 clamp(3.5px, 0.85vw, 5.5px) / 1 var(--mono); /* 92 columns wide */
   letter-spacing: 0;
   white-space: pre;
   background: var(--brand-gradient);

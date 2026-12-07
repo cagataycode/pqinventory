@@ -1,7 +1,7 @@
-# pqaudit
+# pqinventory
 
 Quantum computers will break RSA, elliptic-curve keys and today's key exchange.
-pqaudit finds where you use them: on your computer, in a project and on live
+pqinventory finds where you use them: on your computer, in a project and on live
 servers. It ranks what it finds by urgency and says what to move to.
 
 It only reads. It never changes a file or logs in anywhere, and it connects
@@ -12,19 +12,19 @@ only to the servers you ask it to probe.
 You need [Go](https://go.dev/dl/) 1.27 or later.
 
 ```
-go install github.com/cagataycode/pqaudit@latest
+go install github.com/cagataycode/pqinventory@latest
 ```
 
-This puts `pqaudit` in `~/go/bin`. From a clone, `go install .` does the same,
-or build it in place with `go build -o pqaudit .`.
+This puts `pqinventory` in `~/go/bin`. From a clone, `go install .` does the same,
+or build it in place with `go build -o pqinventory .`.
 
 ## Scan your computer
 
 ```
-pqaudit
+pqinventory
 ```
 
-With no path, pqaudit looks where keys and certificates usually live: `~/.ssh`,
+With no path, pqinventory looks where keys and certificates usually live: `~/.ssh`,
 `/etc/ssh`, the system's trust stores, Docker and Kubernetes folders, Java
 keystores, mkcert and Let's Encrypt. This takes a second. To look further:
 
@@ -44,7 +44,7 @@ folders such as Mail and Photos.
 ## Scan a project
 
 ```
-pqaudit ./my-project
+pqinventory ./my-project
 ```
 
 ```
@@ -73,7 +73,7 @@ live there, so use `--no-gitignore` for a full audit.
 ## Check live servers
 
 ```
-pqaudit probe example.com git@github.com 10.0.0.5:8443
+pqinventory probe example.com git@github.com 10.0.0.5:8443
 ```
 
 **Only probe servers you own or have permission to test.** Even a handshake
@@ -81,7 +81,7 @@ read can break the law where you or the server are, or your employer's or
 provider's rules, if you aren't allowed to scan that server.
 
 A plain host name means TLS on port 443. Port 22, `user@host` or `ssh://` means
-SSH. pqaudit reads the server's handshake and hangs up, the way a port check would.
+SSH. pqinventory reads the server's handshake and hangs up, the way a port check would.
 
 Key exchange is the most urgent part, because traffic recorded today can be
 decrypted once a large quantum computer exists. A server that offers a
@@ -94,13 +94,13 @@ servers that still accept `diffie-hellman-group1-sha1`, are critical.
 ## Use it in the browser
 
 ```
-pqaudit ui
+pqinventory ui
 ```
 
 This opens the same scanner as a web page, with a choice of what to scan (key
 locations, home folder, whole disk or one folder), risk filters, search, server
 probes and JSON export. It scans the usual key locations as it opens, and
-`pqaudit ui ./my-project` starts on a folder instead. A home or disk scan waits
+`pqinventory ui ./my-project` starts on a folder instead. A home or disk scan waits
 until you press Scan.
 
 Only your machine can reach it, and only through the link it prints, which
@@ -143,8 +143,8 @@ report always says what it didn't read.
 | `-v`, `--verbose` | Reasons, fingerprints and every location |
 | `--no-banner` | Skip the logo |
 
-`pqaudit probe` takes `--format`, `--min-risk`, `--fail-on`, `-v` and `--timeout` (default 10s).
-`pqaudit ui` takes `--port` and `--no-open`.
+`pqinventory probe` takes `--format`, `--min-risk`, `--fail-on`, `-v` and `--timeout` (default 10s).
+`pqinventory ui` takes `--port` and `--no-open`.
 
 Exit codes: `0` done, `1` the `--fail-on` level was reached, `2` usage or scan error.
 
@@ -159,5 +159,5 @@ JS/TS, Java, SSH, nginx), SARIF and CycloneDX output, and a GitHub Action.
 
 ## Security and license
 
-To report a vulnerability, see [SECURITY.md](SECURITY.md). pqaudit is under the
+To report a vulnerability, see [SECURITY.md](SECURITY.md). pqinventory is under the
 [Apache License 2.0](LICENSE).

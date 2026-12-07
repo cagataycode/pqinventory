@@ -1,4 +1,4 @@
-// Package ui serves pqaudit's web interface on localhost.
+// Package ui serves pqinventory's web interface on localhost.
 //
 // The page can scan any folder on this machine and connect to servers you
 // list, so the server only answers the browser tab it opened:
@@ -6,7 +6,7 @@
 //   - it rejects requests whose Host isn't 127.0.0.1 or localhost (DNS rebinding);
 //   - the first page load must carry a random token (printed in the terminal and
 //     put in the URL it opens), which it swaps for an HttpOnly, SameSite=Strict cookie;
-//   - API calls also need an X-PQAudit header, which cross-site pages can't send
+//   - API calls also need an X-PQInventory header, which cross-site pages can't send
 //     without a CORS preflight that this server never approves.
 package ui
 
@@ -28,15 +28,15 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/cagataycode/pqaudit/internal/probe"
-	"github.com/cagataycode/pqaudit/internal/report"
-	"github.com/cagataycode/pqaudit/internal/scan"
+	"github.com/cagataycode/pqinventory/internal/probe"
+	"github.com/cagataycode/pqinventory/internal/report"
+	"github.com/cagataycode/pqinventory/internal/scan"
 )
 
 //go:embed web
 var webFiles embed.FS
 
-const cookieName = "pqaudit_token"
+const cookieName = "pqinventory_token"
 
 // Options configure the server.
 type Options struct {
@@ -122,7 +122,7 @@ func (s *Server) guard(next http.Handler) http.Handler {
 	allowed := map[string]bool{"127.0.0.1:" + port: true, "localhost:" + port: true}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !allowed[r.Host] {
-			http.Error(w, "pqaudit UI: unexpected host", http.StatusMisdirectedRequest)
+			http.Error(w, "pqinventory UI: unexpected host", http.StatusMisdirectedRequest)
 			return
 		}
 		h := w.Header()
@@ -164,16 +164,16 @@ func (s *Server) refuse(w http.ResponseWriter) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(http.StatusUnauthorized)
 	fmt.Fprint(w, `<!doctype html><meta charset="utf-8"><meta name="color-scheme" content="light dark">
-<title>pqaudit</title><link rel="stylesheet" href="/style.css">
+<title>pqinventory</title><link rel="stylesheet" href="/style.css">
 <main class="refused"><h1>Open the link from your terminal</h1>
-<p>For safety, this page only works from the link <code>pqaudit ui</code> printed. It contains a random token
-that's new each time <code>pqaudit ui</code> starts. Restart <code>pqaudit ui</code> if you've lost it.</p></main>`)
+<p>For safety, this page only works from the link <code>pqinventory ui</code> printed. It contains a random token
+that's new each time <code>pqinventory ui</code> starts. Restart <code>pqinventory ui</code> if you've lost it.</p></main>`)
 }
 
-// api requires the cookie and the X-PQAudit header.
+// api requires the cookie and the X-PQInventory header.
 func (s *Server) api(h http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if !s.authed(r) || r.Header.Get("X-PQAudit") != "1" {
+		if !s.authed(r) || r.Header.Get("X-PQInventory") != "1" {
 			writeJSON(w, http.StatusForbidden, map[string]string{"error": "not allowed"})
 			return
 		}
@@ -244,7 +244,7 @@ func listed(list []string) []string {
 }
 
 // handleScan scans a folder (path=) or this computer (scope=common, home or
-// disk). With neither, it scans the folder pqaudit ui was given, if any,
+// disk). With neither, it scans the folder pqinventory ui was given, if any,
 // else the usual key locations.
 func (s *Server) handleScan(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()

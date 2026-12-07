@@ -10,9 +10,9 @@ import (
 	"slices"
 	"time"
 
-	"github.com/cagataycode/pqaudit/internal/finding"
-	"github.com/cagataycode/pqaudit/internal/rules"
-	"github.com/cagataycode/pqaudit/internal/scan"
+	"github.com/cagataycode/pqinventory/internal/finding"
+	"github.com/cagataycode/pqinventory/internal/rules"
+	"github.com/cagataycode/pqinventory/internal/scan"
 )
 
 // pqGroups are the post-quantum TLS key exchanges Go supports: three hybrids
@@ -47,7 +47,7 @@ func handshake(ctx context.Context, addr, serverName string, groups []tls.CurveI
 	defer cancel()
 	d := &tls.Dialer{Config: &tls.Config{
 		ServerName: serverName,
-		// pqaudit only reads what the server offers in the handshake and sends
+		// pqinventory only reads what the server offers in the handshake and sends
 		// nothing over the connection, so it doesn't need to trust the
 		// certificate. This also lets it check servers with private CAs.
 		InsecureSkipVerify: true, //nolint:gosec

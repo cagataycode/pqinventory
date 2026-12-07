@@ -17,8 +17,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/cagataycode/pqaudit/internal/finding"
-	"github.com/cagataycode/pqaudit/internal/rules"
+	"github.com/cagataycode/pqinventory/internal/finding"
+	"github.com/cagataycode/pqinventory/internal/rules"
 )
 
 type keyInfo struct {

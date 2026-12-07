@@ -5,7 +5,7 @@ import (
 	"crypto/x509"
 	"encoding/pem"
 
-	"github.com/cagataycode/pqaudit/internal/finding"
+	"github.com/cagataycode/pqinventory/internal/finding"
 )
 
 const beginMarker = "-----BEGIN "

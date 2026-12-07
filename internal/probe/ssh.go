@@ -12,13 +12,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/cagataycode/pqaudit/internal/finding"
-	"github.com/cagataycode/pqaudit/internal/rules"
+	"github.com/cagataycode/pqinventory/internal/finding"
+	"github.com/cagataycode/pqinventory/internal/rules"
 )
 
 // An SSH server lists the key exchanges and host key types it supports in its
 // first message (KEXINIT, RFC 4253 section 7.1), sent right after the version
-// line. pqaudit reads that message and hangs up: no key exchange, no login.
+// line. pqinventory reads that message and hangs up: no key exchange, no login.
 
 const sshKexInit = 20
 
@@ -40,7 +40,7 @@ func probeSSH(ctx context.Context, t Target, timeout time.Duration) ([]finding.F
 	if err := conn.SetDeadline(time.Now().Add(timeout)); err != nil {
 		return nil, err
 	}
-	if _, err := io.WriteString(conn, "SSH-2.0-pqaudit\r\n"); err != nil {
+	if _, err := io.WriteString(conn, "SSH-2.0-pqinventory\r\n"); err != nil {
 		return nil, err
 	}
 	r := bufio.NewReaderSize(conn, 64<<10)

@@ -1,4 +1,4 @@
-// Package finding defines what pqaudit reports.
+// Package finding defines what pqinventory reports.
 package finding
 
 import (
@@ -58,8 +58,8 @@ const (
 	ContextSigning  = "code-signing"   // signs code, firmware or boot images
 	ContextRootCA   = "root-ca"        // your own root CA (not in the system trust store)
 	ContextPublic   = "public-root"    // a public root CA copied into the project
-	ContextTLS      = "tls-server"     // seen in a live TLS handshake (pqaudit probe)
-	ContextSSH      = "ssh-server"     // seen in a live SSH handshake (pqaudit probe)
+	ContextTLS      = "tls-server"     // seen in a live TLS handshake (pqinventory probe)
+	ContextSSH      = "ssh-server"     // seen in a live SSH handshake (pqinventory probe)
 	ContextGeneral  = ""
 )
 

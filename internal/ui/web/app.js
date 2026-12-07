@@ -1,6 +1,6 @@
 "use strict";
 
-// pqaudit web UI. Every piece of scan data goes into the page with
+// pqinventory web UI. Every piece of scan data goes into the page with
 // textContent (never innerHTML), so file names can't inject markup.
 //
 // Two tabs share one results view: "files" scans a folder, "servers" probes
@@ -99,7 +99,7 @@ const splitTargets = (text) => text.split(/[\s,]+/).filter(Boolean);
 async function api(path, params = {}, signal) {
   const url = new URL(path, location.origin);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
-  const res = await fetch(url, { headers: { "X-PQAudit": "1" }, signal });
+  const res = await fetch(url, { headers: { "X-PQInventory": "1" }, signal });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(body.error || `Request failed (${res.status})`);
   return body;
@@ -145,7 +145,7 @@ async function run(mode, path, params, busyText, done) {
   } catch (err) {
     const what = mode === "files" ? "Scan" : "Probe";
     if (err.name === "AbortError") setStatus(mode, `${what} cancelled.`);
-    else if (err instanceof TypeError) setStatus(mode, "Can't reach pqaudit. Is `pqaudit ui` still running in your terminal?", "error");
+    else if (err instanceof TypeError) setStatus(mode, "Can't reach pqinventory. Is `pqinventory ui` still running in your terminal?", "error");
     else setStatus(mode, err.message, "error");
   } finally {
     if (state.controller[mode] === controller) {
@@ -182,8 +182,8 @@ function scanNow() {
   const params = scope === "folder" ? { path, gitignore: els.gitignore.checked ? "1" : "0" } : { scope };
   run("files", "/api/scan", params, scope === "folder" ? `Scanning ${path}…` : SCOPES[scope].busy,
     (data) => {
-      localStorage.setItem("pqaudit.scope", scope);
-      if (scope === "folder") localStorage.setItem("pqaudit.path", path);
+      localStorage.setItem("pqinventory.scope", scope);
+      if (scope === "folder") localStorage.setItem("pqinventory.path", path);
       const s = data.summary;
       const found = s.total
         ? `Found ${plural(s.total, "finding")} in ${plural(data.groups.length, "group")}.`
@@ -208,7 +208,7 @@ function probeNow() {
   run("servers", "/api/probe", { targets: list.join(" ") },
     `Probing ${plural(list.length, "server")}…`,
     (data) => {
-      localStorage.setItem("pqaudit.targets", els.targets.value.trim());
+      localStorage.setItem("pqinventory.targets", els.targets.value.trim());
       const s = data.summary;
       const parts = [];
       if (s.servers_probed) parts.push(`Probed ${plural(s.servers_probed, "server")}: ${plural(s.total, "finding")} in ${plural(data.groups.length, "group")}.`);
@@ -221,7 +221,7 @@ function probeNow() {
 
 function setMode(mode) {
   state.mode = mode;
-  localStorage.setItem("pqaudit.mode", mode);
+  localStorage.setItem("pqinventory.mode", mode);
   for (const [m, form] of Object.entries(forms)) form.hidden = m !== mode;
   for (const radio of document.querySelectorAll("input[name=mode]")) radio.checked = radio.value === mode;
 
@@ -411,7 +411,7 @@ function renderWarnings(d) {
   els.warnings.querySelector("summary").textContent = parts.join(" · ");
   els.warnings.querySelector("ul").replaceChildren(
     ...d.errors.map((e) => h("li", {}, e)),
-    ...skipped.map((f) => h("li", {}, `${f}: over ${d.max_size}, not read (pqaudit --max-size reads it)`)),
+    ...skipped.map((f) => h("li", {}, `${f}: over ${d.max_size}, not read (pqinventory --max-size reads it)`)),
     ...more(skipped, s.files_skipped || 0),
     ...ignored.map((f) => h("li", {}, `${f}: listed in .gitignore, not read (untick "Skip files listed in .gitignore" to read it)`)),
     ...more(ignored, s.gitignored || 0),
@@ -527,7 +527,7 @@ els.exportBtn.addEventListener("click", () => {
   if (!d) return;
   const servers = state.mode === "servers";
   const report = {
-    tool: "pqaudit",
+    tool: "pqinventory",
     version: state.version,
     ...(servers ? { targets: d.targets } : d.scope ? { scope: d.scope } : { path: d.path }),
     summary: d.summary,
@@ -538,7 +538,7 @@ els.exportBtn.addEventListener("click", () => {
     errors: d.errors,
   };
   const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2) + "\n"], { type: "application/json" }));
-  const name = `pqaudit-${servers ? "probe-" : ""}${new Date().toISOString().slice(0, 10)}.json`;
+  const name = `pqinventory-${servers ? "probe-" : ""}${new Date().toISOString().slice(0, 10)}.json`;
   const a = h("a", { href: url, download: name });
   document.body.append(a);
   a.click();
@@ -553,16 +553,16 @@ els.exportBtn.addEventListener("click", () => {
     const info = await api("/api/info");
     state.version = info.version;
     els.version.textContent = `v${info.version}`;
-    // A path given to `pqaudit ui` wins over what the page remembers.
-    els.path.value = info.default_path || localStorage.getItem("pqaudit.path") || "";
-    els.targets.value = localStorage.getItem("pqaudit.targets") || "";
-    const saved = localStorage.getItem("pqaudit.scope");
+    // A path given to `pqinventory ui` wins over what the page remembers.
+    els.path.value = info.default_path || localStorage.getItem("pqinventory.path") || "";
+    els.targets.value = localStorage.getItem("pqinventory.targets") || "";
+    const saved = localStorage.getItem("pqinventory.scope");
     setScope(info.default_path ? "folder" : SCOPES[saved] ? saved : "common");
   } catch (err) {
-    setStatus(state.mode, err instanceof TypeError ? "Can't reach pqaudit. Is `pqaudit ui` still running?" : err.message, "error");
+    setStatus(state.mode, err instanceof TypeError ? "Can't reach pqinventory. Is `pqinventory ui` still running?" : err.message, "error");
     return;
   }
-  setMode(localStorage.getItem("pqaudit.mode") === "servers" ? "servers" : "files");
+  setMode(localStorage.getItem("pqinventory.mode") === "servers" ? "servers" : "files");
   // A quick local scan runs on load. A home or disk scan can take minutes,
   // and probing connects to other machines, so those wait for the button.
   setStatus("servers", "Press Probe to check the servers listed above.");

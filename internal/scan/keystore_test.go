@@ -16,7 +16,7 @@ import (
 	"time"
 	"unicode/utf16"
 
-	"github.com/cagataycode/pqaudit/internal/finding"
+	"github.com/cagataycode/pqinventory/internal/finding"
 )
 
 // selfSigned makes a certificate for key, which signs it.
@@ -57,7 +57,7 @@ func jks(magic uint32, entries ...[]byte) []byte {
 	for _, e := range entries {
 		b = append(b, e...)
 	}
-	return append(b, make([]byte, 20)...) // integrity hash, which pqaudit doesn't check
+	return append(b, make([]byte, 20)...) // integrity hash, which pqinventory doesn't check
 }
 
 func TestJavaKeystore(t *testing.T) {
@@ -104,7 +104,7 @@ func TestJavaKeystore(t *testing.T) {
 		t.Error("the trusted ECDSA certificate is missing")
 	}
 
-	// A keystore pqaudit can't finish reading still shows up.
+	// A keystore pqinventory can't finish reading still shows up.
 	tr := byFile(t, res, "truncated.jks")
 	if tr.Kind != "keystore" || tr.Algorithm != "unknown" || !strings.Contains(tr.Reason, "truncated") {
 		t.Errorf("truncated keystore = %s %s %q", tr.Kind, tr.Algorithm, tr.Reason)
@@ -159,7 +159,7 @@ func TestPKCS12(t *testing.T) {
 	rsaKey := must(rsa.GenerateKey(rand.Reader, 2048))
 	rsaCert := selfSigned(t, "server", &rsaKey.PublicKey, rsaKey)
 	keyID := []byte{1, 2, 3, 4}
-	// EncryptedPrivateKeyInfo: pqaudit only needs to know it's there.
+	// EncryptedPrivateKeyInfo: pqinventory only needs to know it's there.
 	shrouded := safeBag{ID: oidShroudedKeyBag, Value: explicit0(must(asn1.Marshal([]int{1}))), Attributes: bagAttrs("my server", keyID)}
 	encrypted := contentInfo{ContentType: asn1.ObjectIdentifier{1, 2, 840, 113549, 1, 7, 6}, Content: explicit0(must(asn1.Marshal([]int{0})))}
 
@@ -174,7 +174,7 @@ func TestPKCS12(t *testing.T) {
 	// Nothing encrypted (openssl pkcs12 -export -keypbe NONE -certpbe NONE), in a nested bag.
 	nested := safeBag{ID: oidSafeContentsBag, Value: explicit0(must(asn1.Marshal([]safeBag{plainKey})))}
 	write(t, root, "plain.bin", string(pfxFile(dataContent([]safeBag{nested}))))
-	// A .p12 pqaudit can't parse (say, BER-encoded) still shows up.
+	// A .p12 pqinventory can't parse (say, BER-encoded) still shows up.
 	write(t, root, "ber.p12", "\x30\x80not DER")
 	res := must(Run(root, Options{}))
 
@@ -223,7 +223,7 @@ func TestEncryptedPEMKeys(t *testing.T) {
 	legacy := pem.EncodeToMemory(&pem.Block{
 		Type:    "RSA PRIVATE KEY",
 		Headers: map[string]string{"Proc-Type": "4,ENCRYPTED", "DEK-Info": "AES-128-CBC,00112233445566778899AABBCCDDEEFF"},
-		Bytes:   x509.MarshalPKCS1PrivateKey(k), // not really encrypted; pqaudit doesn't try to decrypt
+		Bytes:   x509.MarshalPKCS1PrivateKey(k), // not really encrypted; pqinventory doesn't try to decrypt
 	})
 	root := t.TempDir()
 	write(t, root, "legacy.pem", string(legacy))

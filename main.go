@@ -1,4 +1,4 @@
-// Command pqaudit finds quantum-vulnerable and weak cryptography on this
+// Command pqinventory finds quantum-vulnerable and weak cryptography on this
 // computer or in a project.
 package main
 
@@ -10,17 +10,17 @@ import (
 	"os"
 	"time"
 
-	"github.com/cagataycode/pqaudit/internal/banner"
-	"github.com/cagataycode/pqaudit/internal/finding"
-	"github.com/cagataycode/pqaudit/internal/report"
-	"github.com/cagataycode/pqaudit/internal/scan"
+	"github.com/cagataycode/pqinventory/internal/banner"
+	"github.com/cagataycode/pqinventory/internal/finding"
+	"github.com/cagataycode/pqinventory/internal/report"
+	"github.com/cagataycode/pqinventory/internal/scan"
 )
 
 var version = "0.1.0-dev"
 
 func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
 
-// parseInterspersed allows flags before and after the path: pqaudit ./repo --format json
+// parseInterspersed allows flags before and after the path: pqinventory ./repo --format json
 func parseInterspersed(fs *flag.FlagSet, args []string) ([]string, error) {
 	var paths []string
 	for {
@@ -52,7 +52,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return runProbe(args[1:], stdout, stderr)
 	}
 
-	fs := flag.NewFlagSet("pqaudit", flag.ContinueOnError)
+	fs := flag.NewFlagSet("pqinventory", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	format := fs.String("format", "table", "output format: table or json")
 	minRiskFlag := fs.String("min-risk", "ok", "only report findings at or above this risk: ok, low, medium, high, critical")
@@ -69,10 +69,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 			banner.Print(stderr, version, banner.DetectMode())
 		}
 		fmt.Fprintf(stderr, "Usage:\n"+
-			"  pqaudit [flags]            scan this computer where keys usually live (--scope looks further)\n"+
-			"  pqaudit [flags] path       scan one folder or file\n"+
-			"  pqaudit probe server...    check live TLS and SSH servers (see pqaudit probe -h)\n"+
-			"  pqaudit ui [path]          open the scanner in your browser\n\nFlags:\n")
+			"  pqinventory [flags]            scan this computer where keys usually live (--scope looks further)\n"+
+			"  pqinventory [flags] path       scan one folder or file\n"+
+			"  pqinventory probe server...    check live TLS and SSH servers (see pqinventory probe -h)\n"+
+			"  pqinventory ui [path]          open the scanner in your browser\n\nFlags:\n")
 		fs.PrintDefaults()
 	}
 
@@ -81,41 +81,41 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return exitForParse(err)
 	}
 	if *showVersion {
-		fmt.Fprintln(stdout, "pqaudit", version)
+		fmt.Fprintln(stdout, "pqinventory", version)
 		return 0
 	}
 	if len(paths) > 1 {
-		fmt.Fprintln(stderr, "pqaudit: give one path to scan")
+		fmt.Fprintln(stderr, "pqinventory: give one path to scan")
 		return 2
 	}
 	scopeSet := false
 	fs.Visit(func(f *flag.Flag) { scopeSet = scopeSet || f.Name == "scope" })
 	if scopeSet && len(paths) == 1 {
-		fmt.Fprintln(stderr, "pqaudit: --scope is for scanning this computer; give a path or --scope, not both")
+		fmt.Fprintln(stderr, "pqinventory: --scope is for scanning this computer; give a path or --scope, not both")
 		return 2
 	}
 	scope, err := scan.ParseScope(*scopeFlag)
 	if err != nil {
-		fmt.Fprintln(stderr, "pqaudit: --scope:", err)
+		fmt.Fprintln(stderr, "pqinventory: --scope:", err)
 		return 2
 	}
 	if *format != "table" && *format != "json" {
-		fmt.Fprintf(stderr, "pqaudit: unknown format %q (want table or json)\n", *format)
+		fmt.Fprintf(stderr, "pqinventory: unknown format %q (want table or json)\n", *format)
 		return 2
 	}
 	if *maxSize < 1 || *maxSize > 1024 {
-		fmt.Fprintln(stderr, "pqaudit: --max-size: give a size in MiB from 1 to 1024")
+		fmt.Fprintln(stderr, "pqinventory: --max-size: give a size in MiB from 1 to 1024")
 		return 2
 	}
 	minRisk, err := finding.ParseRisk(*minRiskFlag)
 	if err != nil {
-		fmt.Fprintln(stderr, "pqaudit: --min-risk:", err)
+		fmt.Fprintln(stderr, "pqinventory: --min-risk:", err)
 		return 2
 	}
 	var failOn finding.Risk
 	if *failOnFlag != "" {
 		if failOn, err = finding.ParseRisk(*failOnFlag); err != nil {
-			fmt.Fprintln(stderr, "pqaudit: --fail-on:", err)
+			fmt.Fprintln(stderr, "pqinventory: --fail-on:", err)
 			return 2
 		}
 	}
@@ -134,7 +134,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 	prog.done()
 	if err != nil {
-		fmt.Fprintln(stderr, "pqaudit:", err)
+		fmt.Fprintln(stderr, "pqinventory:", err)
 		return 2
 	}
 
@@ -147,7 +147,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 
 	if *format == "json" {
 		if err := report.JSON(stdout, version, res, shown); err != nil {
-			fmt.Fprintln(stderr, "pqaudit:", err)
+			fmt.Fprintln(stderr, "pqinventory:", err)
 			return 2
 		}
 	} else {

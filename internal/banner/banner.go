@@ -1,21 +1,22 @@
-// Package banner prints the pqaudit wordmark.
+// Package banner prints the pqinventory wordmark.
 package banner
 
 import (
 	"fmt"
 	"io"
 	"os"
+	"strconv"
 	"strings"
 )
 
-// art is "PQAUDIT" in the ANSI Shadow figlet style. Every line is 54 columns.
+// art is "PQINVENTORY" in the ANSI Shadow figlet style. Every line is 92 columns.
 var art = []string{
-	"██████╗  ██████╗  █████╗ ██╗   ██╗██████╗ ██╗████████╗",
-	"██╔══██╗██╔═══██╗██╔══██╗██║   ██║██╔══██╗██║╚══██╔══╝",
-	"██████╔╝██║   ██║███████║██║   ██║██║  ██║██║   ██║   ",
-	"██╔═══╝ ██║▄▄ ██║██╔══██║██║   ██║██║  ██║██║   ██║   ",
-	"██║     ╚██████╔╝██║  ██║╚██████╔╝██████╔╝██║   ██║   ",
-	"╚═╝      ╚══▀▀═╝ ╚═╝  ╚═╝ ╚═════╝ ╚═════╝ ╚═╝   ╚═╝   ",
+	"██████╗  ██████╗ ██╗███╗   ██╗██╗   ██╗███████╗███╗   ██╗████████╗ ██████╗ ██████╗ ██╗   ██╗",
+	"██╔══██╗██╔═══██╗██║████╗  ██║██║   ██║██╔════╝████╗  ██║╚══██╔══╝██╔═══██╗██╔══██╗╚██╗ ██╔╝",
+	"██████╔╝██║   ██║██║██╔██╗ ██║██║   ██║█████╗  ██╔██╗ ██║   ██║   ██║   ██║██████╔╝ ╚████╔╝ ",
+	"██╔═══╝ ██║▄▄ ██║██║██║╚██╗██║╚██╗ ██╔╝██╔══╝  ██║╚██╗██║   ██║   ██║   ██║██╔══██╗  ╚██╔╝  ",
+	"██║     ╚██████╔╝██║██║ ╚████║ ╚████╔╝ ███████╗██║ ╚████║   ██║   ╚██████╔╝██║  ██║   ██║   ",
+	"╚═╝      ╚══▀▀═╝ ╚═╝╚═╝  ╚═══╝  ╚═══╝  ╚══════╝╚═╝  ╚═══╝   ╚═╝    ╚═════╝ ╚═╝  ╚═╝   ╚═╝   ",
 }
 
 // Lines returns the wordmark without color, e.g. for the web UI.
@@ -65,11 +66,29 @@ func (c rgb) escape(m Mode) string {
 	return fmt.Sprintf("\x1b[38;5;%dm", 16+36*q(c.r)+6*q(c.g)+q(c.b))
 }
 
-// Print writes the wordmark and a tagline.
-func Print(w io.Writer, version string, m Mode) {
+// width is how many columns w shows, or 0 if unknown.
+func width(w io.Writer) int {
+	if f, ok := w.(*os.File); ok {
+		if n := ttyWidth(f); n > 0 {
+			return n
+		}
+	}
+	n, _ := strconv.Atoi(os.Getenv("COLUMNS"))
+	return n
+}
+
+// Print writes the wordmark and a tagline. On a terminal too narrow for the
+// wordmark (or of unknown width) it writes the name on one line instead.
+func Print(w io.Writer, version string, m Mode) { printWidth(w, version, m, width(w)) }
+
+func printWidth(w io.Writer, version string, m Mode, cols int) {
 	const reset, dim = "\x1b[0m", "\x1b[2m"
+	lines := art
+	if cols < len([]rune(art[0]))+2 {
+		lines = []string{"pqinventory"}
+	}
 	fmt.Fprintln(w)
-	for _, line := range art {
+	for _, line := range lines {
 		if m == Plain {
 			fmt.Fprintln(w, "  "+line)
 			continue

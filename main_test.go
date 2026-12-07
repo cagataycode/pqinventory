@@ -68,7 +68,7 @@ func TestRunExitCodes(t *testing.T) {
 	}
 }
 
-// With no path, pqaudit scans this computer's usual key locations.
+// With no path, pqinventory scans this computer's usual key locations.
 func TestGeneralScanIsTheDefault(t *testing.T) {
 	home := fixtureDir(t) // old.pem: an RSA-1024 key
 	if err := os.MkdirAll(filepath.Join(home, ".ssh"), 0o700); err != nil {

@@ -12,7 +12,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/cagataycode/pqaudit/internal/finding"
+	"github.com/cagataycode/pqinventory/internal/finding"
 )
 
 // Options control a scan.
@@ -31,7 +31,7 @@ const DefaultMaxFileSize = 2 << 20
 type Result struct {
 	Findings      []finding.Finding
 	FilesScanned  int
-	ServersProbed int      // set by pqaudit probe instead of FilesScanned
+	ServersProbed int      // set by pqinventory probe instead of FilesScanned
 	Skipped       []string // files over the size limit, which weren't read
 	Gitignored    []string // paths the root .gitignore kept out; folders end in "/"
 	Denied        []string // files and folders this account may not read; folders end in "/"

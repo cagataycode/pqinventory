@@ -7,7 +7,7 @@ package rules
 import (
 	"strings"
 
-	"github.com/cagataycode/pqaudit/internal/finding"
+	"github.com/cagataycode/pqinventory/internal/finding"
 )
 
 // Usage is what a key is used for, when we can tell. It matters because a
