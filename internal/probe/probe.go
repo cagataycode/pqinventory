@@ -16,8 +16,8 @@ import (
 	"sync"
 	"time"
 
-	"pqaudit/internal/finding"
-	"pqaudit/internal/scan"
+	"github.com/cagataycode/pqaudit/internal/finding"
+	"github.com/cagataycode/pqaudit/internal/scan"
 )
 
 // Target is one server to probe.

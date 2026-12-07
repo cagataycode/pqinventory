@@ -10,10 +10,10 @@ import (
 	"os"
 	"time"
 
-	"pqaudit/internal/banner"
-	"pqaudit/internal/finding"
-	"pqaudit/internal/report"
-	"pqaudit/internal/scan"
+	"github.com/cagataycode/pqaudit/internal/banner"
+	"github.com/cagataycode/pqaudit/internal/finding"
+	"github.com/cagataycode/pqaudit/internal/report"
+	"github.com/cagataycode/pqaudit/internal/scan"
 )
 
 var version = "0.1.0-dev"

@@ -28,9 +28,9 @@ import (
 	"time"
 	"unicode"
 
-	"pqaudit/internal/probe"
-	"pqaudit/internal/report"
-	"pqaudit/internal/scan"
+	"github.com/cagataycode/pqaudit/internal/probe"
+	"github.com/cagataycode/pqaudit/internal/report"
+	"github.com/cagataycode/pqaudit/internal/scan"
 )
 
 //go:embed web

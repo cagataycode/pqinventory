@@ -3,7 +3,7 @@ package rules
 import (
 	"testing"
 
-	"pqaudit/internal/finding"
+	"github.com/cagataycode/pqaudit/internal/finding"
 )
 
 func TestClassify(t *testing.T) {

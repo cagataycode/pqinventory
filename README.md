@@ -12,10 +12,11 @@ only to the servers you ask it to probe.
 You need [Go](https://go.dev/dl/) 1.27 or later.
 
 ```
-go install .
+go install github.com/cagataycode/pqaudit@latest
 ```
 
-This puts `pqaudit` in `~/go/bin`. Or build it in place with `go build -o pqaudit .`.
+This puts `pqaudit` in `~/go/bin`. From a clone, `go install .` does the same,
+or build it in place with `go build -o pqaudit .`.
 
 ## Scan your computer
 

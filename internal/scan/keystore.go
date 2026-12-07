@@ -10,7 +10,7 @@ import (
 	"strings"
 	"unicode/utf16"
 
-	"pqaudit/internal/finding"
+	"github.com/cagataycode/pqaudit/internal/finding"
 )
 
 // Keystores hold private keys behind a password, but often keep their

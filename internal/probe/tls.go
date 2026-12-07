@@ -10,9 +10,9 @@ import (
 	"slices"
 	"time"
 
-	"pqaudit/internal/finding"
-	"pqaudit/internal/rules"
-	"pqaudit/internal/scan"
+	"github.com/cagataycode/pqaudit/internal/finding"
+	"github.com/cagataycode/pqaudit/internal/rules"
+	"github.com/cagataycode/pqaudit/internal/scan"
 )
 
 // pqGroups are the post-quantum TLS key exchanges Go supports: three hybrids
