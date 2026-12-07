@@ -329,7 +329,7 @@ func TestKeyInTestFile(t *testing.T) {
 
 // testTrust stands in for the system trust store, so tests don't depend on the
 // machine they run on.
-var testTrust = trustStore{roots: map[string]bool{}, file: "test-trust-store.pem"}
+var testTrust = trustStore{roots: map[string]bool{}, subject: map[string]RootInfo{}, file: "test-trust-store.pem"}
 
 func TestMain(m *testing.M) {
 	systemTrust = func() trustStore { return testTrust }

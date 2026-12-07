@@ -1,6 +1,7 @@
 package scan
 
 import (
+	"crypto/x509"
 	"encoding/pem"
 	"os"
 	"sync"
@@ -23,8 +24,15 @@ var trustStoreFiles = []string{
 }
 
 type trustStore struct {
-	roots map[string]bool // SHA-256 fingerprints of the roots' public keys
-	file  string          // where they came from; "" if no store was found
+	roots   map[string]bool     // SHA-256 fingerprints of the roots' public keys
+	subject map[string]RootInfo // the roots Go can parse, by raw subject: who issued a certificate
+	file    string              // where they came from; "" if no store was found
+}
+
+// RootInfo is what a certificate's issuer lookup needs to know about a root.
+type RootInfo struct {
+	Name string // the root's common name
+	P256 bool   // it has an ECDSA P-256 key
 }
 
 // systemTrust loads the trust store once per run. Tests replace it.
@@ -42,7 +50,7 @@ func loadTrustStore(paths []string) trustStore {
 		if err != nil {
 			continue
 		}
-		ts := trustStore{roots: map[string]bool{}, file: p}
+		ts := trustStore{roots: map[string]bool{}, subject: map[string]RootInfo{}, file: p}
 		for rest := data; ; {
 			var b *pem.Block
 			if b, rest = pem.Decode(rest); b == nil {
@@ -52,6 +60,9 @@ func loadTrustStore(paths []string) trustStore {
 			// (negative serial numbers) are rejected by Go's parser.
 			if spki, ok := spkiFromCert(b.Bytes); ok && b.Type == "CERTIFICATE" {
 				ts.roots[fingerprint(spki)] = true
+				if c, err := x509.ParseCertificate(b.Bytes); err == nil {
+					ts.subject[string(c.RawSubject)] = RootInfo{c.Subject.CommonName, isP256(c.PublicKey)}
+				}
 			}
 		}
 		if len(ts.roots) > 0 {

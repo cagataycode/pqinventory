@@ -79,6 +79,17 @@ func tlsServer(t *testing.T, cfg *tls.Config) string {
 		t.Fatal(err)
 	}
 	cfg.Certificates = []tls.Certificate{{Certificate: [][]byte{der}, PrivateKey: k}}
+	return listenTLS(t, cfg)
+}
+
+// tlsServerWith serves cert, with whatever chain it carries.
+func tlsServerWith(t *testing.T, cert tls.Certificate) string {
+	t.Helper()
+	return listenTLS(t, &tls.Config{Certificates: []tls.Certificate{cert}})
+}
+
+func listenTLS(t *testing.T, cfg *tls.Config) string {
+	t.Helper()
 	ln, err := tls.Listen("tcp", "127.0.0.1:0", cfg)
 	if err != nil {
 		t.Fatal(err)

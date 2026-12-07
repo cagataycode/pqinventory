@@ -81,7 +81,9 @@ SSH. pqaudit reads the server's handshake and hangs up, the way a port check wou
 Key exchange is the most urgent part, because traffic recorded today can be
 decrypted once a large quantum computer exists. A server that offers a
 post-quantum hybrid (`X25519MLKEM768` for TLS, `mlkem768x25519-sha256` for SSH)
-is rated ok. Classical key exchange only is high. TLS 1.0 and 1.1, and SSH
+is rated ok. Classical key exchange only is high. The probe also flags any ECDSA
+P-256 CA in the server's chain to a public root, sent or not, because Chrome
+blocks those chains from 15 March 2027. TLS 1.0 and 1.1, and SSH
 servers that still accept `diffie-hellman-group1-sha1`, are critical.
 
 ## Use it in the browser
@@ -104,7 +106,7 @@ carries a new secret token each time it starts.
 | Risk | Meaning | Examples |
 |---|---|---|
 | critical | Broken today | RSA under 2048 bits, DSA, SHA-1 certificates |
-| high | Breakable later, and urgent | Classical key exchange, keys that can encrypt, code-signing keys, your own root CAs |
+| high | Breakable later, and urgent | Classical key exchange, keys that can encrypt, code-signing keys, your own root CAs, ECDSA P-256 CAs that chain to a public root (Chrome blocks them from 15 March 2027) |
 | medium | Breakable later, less urgent | Signing keys such as ECDSA and Ed25519 |
 | low | Someone else's, test-only or expired | `known_hosts`, CA bundles, test files, expired certificates |
 | ok | Already post-quantum | ML-KEM, ML-DSA, SLH-DSA, LMS, XMSS |

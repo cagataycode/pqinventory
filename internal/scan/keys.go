@@ -343,6 +343,9 @@ func CertificateFinding(c *x509.Certificate, use rules.Usage) finding.Finding {
 		f.Reason = "Signed with " + c.SignatureAlgorithm.String() + ", which is broken today. " + f.Reason
 		f.Fix = strings.TrimSpace("Reissue the certificate with a SHA-256 or stronger signature. " + f.Fix)
 	}
+	if ChromeBlocks(c) && !selfSigned {
+		MarkChromeP256(&f, "this CA")
+	}
 	if time.Now().After(c.NotAfter) {
 		why := "expired on " + c.NotAfter.Format("2006-01-02") + "; remove it, and check its replacement doesn't use the same algorithm"
 		if f.Risk > finding.Low {

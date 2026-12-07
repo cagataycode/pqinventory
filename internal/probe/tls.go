@@ -1,8 +1,10 @@
 package probe
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
+	"crypto/x509"
 	"fmt"
 	"net"
 	"slices"
@@ -129,6 +131,36 @@ func probeTLS(ctx context.Context, t Target, timeout time.Duration) ([]finding.F
 			f.Detail += ", issued by " + leaf.Issuer.CommonName
 		}
 		out = append(out, f)
+		out = append(out, chainP256(addr, st.PeerCertificates)...)
 	}
 	return out, nil
+}
+
+// chainP256 finds the CAs in a server's chain that Chrome will block: those
+// the server sends, and the public root the chain ends at, which it doesn't.
+func chainP256(addr string, chain []*x509.Certificate) []finding.Finding {
+	var out []finding.Finding
+	for _, c := range chain[1:] {
+		if !scan.ChromeBlocks(c) {
+			continue
+		}
+		f := scan.CertificateFinding(c, rules.Signature)
+		f.File, f.Context = addr, finding.ContextTLS
+		f.Detail += ", sent in the server's chain"
+		out = append(out, f)
+	}
+	last := chain[len(chain)-1]
+	selfSigned := bytes.Equal(last.RawSubject, last.RawIssuer) // a root the server sends was checked above
+	if root, ok := scan.PublicIssuer(last); ok && root.P256 && !selfSigned {
+		f := finding.Finding{
+			File: addr, Kind: "certificate", Context: finding.ContextTLS,
+			Algorithm: "ECDSA", KeyBits: 256, Curve: "P-256",
+			Detail: "root CA " + root.Name + ", which the chain ends at (from the system trust store)",
+		}
+		v := rules.Classify("ECDSA", 256, rules.Signature)
+		f.Risk, f.Reason, f.Fix = v.Risk, v.Reason, v.Fix
+		scan.MarkChromeP256(&f, "the root CA "+root.Name)
+		out = append(out, f)
+	}
+	return out
 }
