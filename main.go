@@ -1,4 +1,5 @@
-// Command pqaudit finds quantum-vulnerable and weak cryptography in a project.
+// Command pqaudit finds quantum-vulnerable and weak cryptography on this
+// computer or in a project.
 package main
 
 import (
@@ -7,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"time"
 
 	"pqaudit/internal/banner"
 	"pqaudit/internal/finding"
@@ -55,7 +57,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 	format := fs.String("format", "table", "output format: table or json")
 	minRiskFlag := fs.String("min-risk", "ok", "only report findings at or above this risk: ok, low, medium, high, critical")
 	failOnFlag := fs.String("fail-on", "", "exit with code 1 if any finding is at or above this risk (for CI)")
-	noGitignore := fs.Bool("no-gitignore", false, "also scan paths listed in .gitignore")
+	scopeFlag := fs.String("scope", "common", "what a scan without a path covers: common (where keys usually live), home (also your whole home folder) or disk (everything you can read)")
+	noGitignore := fs.Bool("no-gitignore", false, "also scan paths listed in .gitignore (when scanning a path)")
 	maxSize := fs.Int("max-size", scan.DefaultMaxFileSize>>20, "read files up to this many MiB; bigger ones are listed as not read")
 	verbose := fs.Bool("verbose", false, "show reasons, fingerprints and every location")
 	fs.BoolVar(verbose, "v", false, "short for --verbose")
@@ -65,7 +68,11 @@ func run(args []string, stdout, stderr io.Writer) int {
 		if isTerminal(stderr) {
 			banner.Print(stderr, version, banner.DetectMode())
 		}
-		fmt.Fprintf(stderr, "Usage:\n  pqaudit [flags] [path]     scan path (default: current folder)\n  pqaudit probe server...    check live TLS and SSH servers (see pqaudit probe -h)\n  pqaudit ui [path]          open the scanner in your browser\n\nFlags:\n")
+		fmt.Fprintf(stderr, "Usage:\n"+
+			"  pqaudit [flags]            scan this computer where keys usually live (--scope looks further)\n"+
+			"  pqaudit [flags] path       scan one folder or file\n"+
+			"  pqaudit probe server...    check live TLS and SSH servers (see pqaudit probe -h)\n"+
+			"  pqaudit ui [path]          open the scanner in your browser\n\nFlags:\n")
 		fs.PrintDefaults()
 	}
 
@@ -79,6 +86,17 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 	if len(paths) > 1 {
 		fmt.Fprintln(stderr, "pqaudit: give one path to scan")
+		return 2
+	}
+	scopeSet := false
+	fs.Visit(func(f *flag.Flag) { scopeSet = scopeSet || f.Name == "scope" })
+	if scopeSet && len(paths) == 1 {
+		fmt.Fprintln(stderr, "pqaudit: --scope is for scanning this computer; give a path or --scope, not both")
+		return 2
+	}
+	scope, err := scan.ParseScope(*scopeFlag)
+	if err != nil {
+		fmt.Fprintln(stderr, "pqaudit: --scope:", err)
 		return 2
 	}
 	if *format != "table" && *format != "json" {
@@ -102,11 +120,19 @@ func run(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 
-	root := "."
-	if len(paths) == 1 {
-		root = paths[0]
+	opts := scan.Options{UseGitignore: !*noGitignore, MaxFileSize: int64(*maxSize) << 20}
+	var prog *progress
+	if isTerminal(stderr) {
+		prog = &progress{w: stderr, start: time.Now()}
+		opts.Progress = prog.update
 	}
-	res, err := scan.Run(root, scan.Options{UseGitignore: !*noGitignore, MaxFileSize: int64(*maxSize) << 20})
+	var res *scan.Result
+	if len(paths) == 1 {
+		res, err = scan.Run(paths[0], opts)
+	} else {
+		res, err = scan.RunGeneral(scope, opts)
+	}
+	prog.done()
 	if err != nil {
 		fmt.Fprintln(stderr, "pqaudit:", err)
 		return 2
@@ -143,6 +169,30 @@ func run(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 	return 0
+}
+
+// progress keeps a running file count on the terminal while a long scan
+// runs. It stays quiet for the first second, so quick scans don't flicker.
+type progress struct {
+	w           io.Writer
+	start, last time.Time
+	shown       bool
+}
+
+func (p *progress) update(files int) {
+	now := time.Now()
+	if now.Sub(p.start) < time.Second || now.Sub(p.last) < 100*time.Millisecond {
+		return
+	}
+	p.last, p.shown = now, true
+	fmt.Fprintf(p.w, "\r\x1b[KScanning… %s files read", report.Count(files))
+}
+
+// done clears the count. It does nothing on a nil progress.
+func (p *progress) done() {
+	if p != nil && p.shown {
+		fmt.Fprint(p.w, "\r\x1b[K")
+	}
 }
 
 func isTerminal(w io.Writer) bool {

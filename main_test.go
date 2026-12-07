@@ -68,6 +68,49 @@ func TestRunExitCodes(t *testing.T) {
 	}
 }
 
+// With no path, pqaudit scans this computer's usual key locations.
+func TestGeneralScanIsTheDefault(t *testing.T) {
+	home := fixtureDir(t) // old.pem: an RSA-1024 key
+	if err := os.MkdirAll(filepath.Join(home, ".ssh"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(filepath.Join(home, "old.pem"), filepath.Join(home, ".ssh", "old.pem")); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("HOME", home)
+
+	var out, errOut bytes.Buffer
+	if code := run([]string{"--format", "json"}, &out, &errOut); code != 0 {
+		t.Fatalf("exit %d: %s", code, errOut.String())
+	}
+	var rep struct {
+		Summary struct {
+			Scope     string   `json:"scope"`
+			Locations []string `json:"locations"`
+		} `json:"summary"`
+		Findings []struct {
+			File string `json:"file"`
+		} `json:"findings"`
+	}
+	if err := json.Unmarshal(out.Bytes(), &rep); err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, f := range rep.Findings {
+		found = found || f.File == "~/.ssh/old.pem"
+	}
+	if rep.Summary.Scope != "common" || !found || len(rep.Summary.Locations) == 0 || rep.Summary.Locations[0] != "~/.ssh" {
+		t.Errorf("scope %q, locations %v, found ~/.ssh/old.pem: %v", rep.Summary.Scope, rep.Summary.Locations, found)
+	}
+
+	if code := run([]string{"--scope", "home", home}, &out, &errOut); code != 2 {
+		t.Errorf("--scope with a path: exit %d, want 2", code)
+	}
+	if code := run([]string{"--scope", "everything"}, &out, &errOut); code != 2 {
+		t.Errorf("unknown scope: exit %d, want 2", code)
+	}
+}
+
 func TestMaxSize(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "big.log"), bytes.Repeat([]byte("x"), 1<<20+1), 0o600); err != nil {
