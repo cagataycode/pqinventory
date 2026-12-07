@@ -10,8 +10,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/cagataycode/pqaudit/internal/finding"
-	"github.com/cagataycode/pqaudit/internal/scan"
+	"github.com/cagataycode/pqinventory/internal/finding"
+	"github.com/cagataycode/pqinventory/internal/scan"
 )
 
 // Summary counts findings by risk.
@@ -57,7 +57,7 @@ func JSON(w io.Writer, version string, res *scan.Result, fs []finding.Finding) e
 		Gitignored []string          `json:"gitignored,omitempty"` // listed in .gitignore, not read; folders end in "/"
 		Denied     []string          `json:"denied,omitempty"`     // no permission to read; folders end in "/"
 		Errors     []string          `json:"errors,omitempty"`
-	}{"pqaudit", version, summarize(res, fs), fs, res.Skipped, res.Gitignored, res.Denied, res.Errors}
+	}{"pqinventory", version, summarize(res, fs), fs, res.Skipped, res.Gitignored, res.Denied, res.Errors}
 	enc := json.NewEncoder(w)
 	enc.SetIndent("", "  ")
 	return enc.Encode(out)
@@ -115,7 +115,7 @@ func noun(f finding.Finding) (one, many string) {
 		return prefix + "private key", prefix + "private keys"
 	case "public-key":
 		return prefix + "public key", prefix + "public keys"
-	case "keystore": // the part of a keystore pqaudit couldn't read
+	case "keystore": // the part of a keystore pqinventory couldn't read
 		return prefix + "locked keystore", prefix + "locked keystores"
 	}
 	return prefix + f.Kind, prefix + f.Kind

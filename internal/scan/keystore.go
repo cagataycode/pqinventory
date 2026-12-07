@@ -10,13 +10,13 @@ import (
 	"strings"
 	"unicode/utf16"
 
-	"github.com/cagataycode/pqaudit/internal/finding"
+	"github.com/cagataycode/pqinventory/internal/finding"
 )
 
 // Keystores hold private keys behind a password, but often keep their
 // certificates readable: a Java keystore (JKS, JCEKS) always does, and a
 // PKCS #12 file (.p12, .pfx) sometimes does. A key's certificate names the
-// key's algorithm, so pqaudit reports what it can read without the password,
+// key's algorithm, so pqinventory reports what it can read without the password,
 // and says so when part of a keystore stays locked.
 
 const (
@@ -24,7 +24,7 @@ const (
 	jceksMagic = 0xCECECECE
 )
 
-// keystoreExts are file names that mean a keystore even when pqaudit can't
+// keystoreExts are file names that mean a keystore even when pqinventory can't
 // read the format (Bouncy Castle's .bks, or a PKCS #12 file in BER encoding).
 var keystoreExts = map[string]string{
 	".jks": "Java keystore", ".jceks": "JCEKS keystore", ".keystore": "keystore", ".truststore": "keystore",
@@ -45,12 +45,12 @@ func scanKeystore(base string, data []byte) (fs []finding.Finding, ok bool) {
 		return scanPKCS12(pfx), true
 	}
 	if format, ok := keystoreExts[strings.ToLower(filepath.Ext(base))]; ok && len(data) > 0 {
-		return []finding.Finding{lockedKeystore(format, "pqaudit can't read this keystore format, so the algorithms of its keys are unknown.")}, true
+		return []finding.Finding{lockedKeystore(format, "pqinventory can't read this keystore format, so the algorithms of its keys are unknown.")}, true
 	}
 	return nil, false
 }
 
-// lockedKeystore stands for the keys pqaudit couldn't see in a keystore, so
+// lockedKeystore stands for the keys pqinventory couldn't see in a keystore, so
 // a keystore never disappears from the report just because it's locked.
 // why is a sentence saying what couldn't be read.
 func lockedKeystore(format, why string) finding.Finding {
@@ -60,7 +60,7 @@ func lockedKeystore(format, why string) finding.Finding {
 	return f
 }
 
-const unreadableCert = "pqaudit couldn't read a key's certificate, so the key's algorithm is unknown."
+const unreadableCert = "pqinventory couldn't read a key's certificate, so the key's algorithm is unknown."
 
 // keyFromCert describes a keystore's private key by its certificate, which
 // holds the same public key.
@@ -185,13 +185,13 @@ entries:
 			f := certFromDER(der)
 			f.Notes = append(f.Notes, "in "+detail)
 			out = append(out, f)
-		default: // 3: a JCEKS secret key, stored as a serialized Java object pqaudit can't step over
-			locked = fmt.Sprintf("pqaudit can't read entry %q (a JCEKS secret key) or the entries after it, so their algorithms are unknown.", alias)
+		default: // 3: a JCEKS secret key, stored as a serialized Java object pqinventory can't step over
+			locked = fmt.Sprintf("pqinventory can't read entry %q (a JCEKS secret key) or the entries after it, so their algorithms are unknown.", alias)
 			break entries
 		}
 	}
 	if r.err != nil {
-		locked = "pqaudit couldn't read the whole keystore (it may be truncated or corrupt), so some keys' algorithms are unknown."
+		locked = "pqinventory couldn't read the whole keystore (it may be truncated or corrupt), so some keys' algorithms are unknown."
 	}
 	if locked != "" {
 		out = append(out, lockedKeystore(format, locked))
@@ -212,7 +212,7 @@ var (
 	oidLocalKeyID      = asn1.ObjectIdentifier{1, 2, 840, 113549, 1, 9, 21}
 )
 
-// RFC 7292's structures, as far as pqaudit needs them.
+// RFC 7292's structures, as far as pqinventory needs them.
 type contentInfo struct {
 	ContentType asn1.ObjectIdentifier
 	Content     asn1.RawValue `asn1:"tag:0,explicit,optional"`
@@ -275,8 +275,8 @@ func scanPKCS12(pfx pfxPDU) []finding.Finding {
 	r := &pkcs12Reader{certs: map[string][]byte{}}
 	var parts []contentInfo
 	if !pfx.AuthSafe.ContentType.Equal(oidData) || !unwrapOctets(pfx.AuthSafe.Content, &parts) {
-		// Public-key integrity mode (signedData), which pqaudit doesn't read.
-		return []finding.Finding{lockedKeystore("PKCS #12 file", "pqaudit can't read this PKCS #12 file's structure, so the algorithms of its keys are unknown.")}
+		// Public-key integrity mode (signedData), which pqinventory doesn't read.
+		return []finding.Finding{lockedKeystore("PKCS #12 file", "pqinventory can't read this PKCS #12 file's structure, so the algorithms of its keys are unknown.")}
 	}
 	for _, ci := range parts {
 		var bags []safeBag
@@ -294,7 +294,7 @@ func scanPKCS12(pfx pfxPDU) []finding.Finding {
 		}
 	}
 	if r.locked > 0 {
-		r.out = append(r.out, lockedKeystore("PKCS #12 file", "Password-protected PKCS #12 file: pqaudit can't see which algorithms its locked keys use without the password."))
+		r.out = append(r.out, lockedKeystore("PKCS #12 file", "Password-protected PKCS #12 file: pqinventory can't see which algorithms its locked keys use without the password."))
 	}
 	return r.out
 }

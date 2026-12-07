@@ -11,18 +11,18 @@ import (
 	"runtime"
 	"syscall"
 
-	"github.com/cagataycode/pqaudit/internal/banner"
-	"github.com/cagataycode/pqaudit/internal/ui"
+	"github.com/cagataycode/pqinventory/internal/banner"
+	"github.com/cagataycode/pqinventory/internal/ui"
 )
 
 // runUI serves the web interface until Ctrl+C.
 func runUI(args []string, stdout, stderr io.Writer) int {
-	fs := flag.NewFlagSet("pqaudit ui", flag.ContinueOnError)
+	fs := flag.NewFlagSet("pqinventory ui", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	port := fs.Int("port", 0, "port to listen on (default: a free one)")
 	noOpen := fs.Bool("no-open", false, "don't open the browser")
 	fs.Usage = func() {
-		fmt.Fprintf(stderr, "Usage: pqaudit ui [flags] [path]\n\nOpens the scanner in your browser. It starts by scanning where keys usually\nlive on this computer, or path if you give one. It only serves this machine.\n\nFlags:\n")
+		fmt.Fprintf(stderr, "Usage: pqinventory ui [flags] [path]\n\nOpens the scanner in your browser. It starts by scanning where keys usually\nlive on this computer, or path if you give one. It only serves this machine.\n\nFlags:\n")
 		fs.PrintDefaults()
 	}
 	paths, err := parseInterspersed(fs, args)
@@ -30,7 +30,7 @@ func runUI(args []string, stdout, stderr io.Writer) int {
 		return exitForParse(err)
 	}
 	if len(paths) > 1 {
-		fmt.Fprintln(stderr, "pqaudit ui: give at most one path")
+		fmt.Fprintln(stderr, "pqinventory ui: give at most one path")
 		return 2
 	}
 	start := "" // the general scan
@@ -40,7 +40,7 @@ func runUI(args []string, stdout, stderr io.Writer) int {
 
 	srv, err := ui.New(ui.Options{Addr: fmt.Sprintf("127.0.0.1:%d", *port), DefaultPath: start, Version: version})
 	if err != nil {
-		fmt.Fprintln(stderr, "pqaudit ui:", err)
+		fmt.Fprintln(stderr, "pqinventory ui:", err)
 		return 2
 	}
 
@@ -61,7 +61,7 @@ func runUI(args []string, stdout, stderr io.Writer) int {
 		srv.Close()
 	}()
 	if err := srv.Serve(); err != nil {
-		fmt.Fprintln(stderr, "pqaudit ui:", err)
+		fmt.Fprintln(stderr, "pqinventory ui:", err)
 		return 2
 	}
 	fmt.Fprintln(stdout, "\n  Stopped.")

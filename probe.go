@@ -6,15 +6,15 @@ import (
 	"io"
 	"time"
 
-	"github.com/cagataycode/pqaudit/internal/banner"
-	"github.com/cagataycode/pqaudit/internal/finding"
-	"github.com/cagataycode/pqaudit/internal/probe"
-	"github.com/cagataycode/pqaudit/internal/report"
+	"github.com/cagataycode/pqinventory/internal/banner"
+	"github.com/cagataycode/pqinventory/internal/finding"
+	"github.com/cagataycode/pqinventory/internal/probe"
+	"github.com/cagataycode/pqinventory/internal/report"
 )
 
-// runProbe checks live servers: pqaudit probe example.com git@example.com
+// runProbe checks live servers: pqinventory probe example.com git@example.com
 func runProbe(args []string, stdout, stderr io.Writer) int {
-	fs := flag.NewFlagSet("pqaudit probe", flag.ContinueOnError)
+	fs := flag.NewFlagSet("pqinventory probe", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	format := fs.String("format", "table", "output format: table or json")
 	minRiskFlag := fs.String("min-risk", "ok", "only report findings at or above this risk: ok, low, medium, high, critical")
@@ -28,9 +28,9 @@ func runProbe(args []string, stdout, stderr io.Writer) int {
 			banner.Print(stderr, version, banner.DetectMode())
 		}
 		fmt.Fprint(stderr, `Usage:
-  pqaudit probe [flags] server...
+  pqinventory probe [flags] server...
 
-Checks whether servers use post-quantum key exchange. pqaudit reads what each
+Checks whether servers use post-quantum key exchange. pqinventory reads what each
 server offers during the handshake and hangs up: it never logs in and sends
 no data over the connection. Only probe servers you own or may test.
 
@@ -53,18 +53,18 @@ Flags:
 		return 2
 	}
 	if *format != "table" && *format != "json" {
-		fmt.Fprintf(stderr, "pqaudit: unknown format %q (want table or json)\n", *format)
+		fmt.Fprintf(stderr, "pqinventory: unknown format %q (want table or json)\n", *format)
 		return 2
 	}
 	minRisk, err := finding.ParseRisk(*minRiskFlag)
 	if err != nil {
-		fmt.Fprintln(stderr, "pqaudit: --min-risk:", err)
+		fmt.Fprintln(stderr, "pqinventory: --min-risk:", err)
 		return 2
 	}
 	var failOn finding.Risk
 	if *failOnFlag != "" {
 		if failOn, err = finding.ParseRisk(*failOnFlag); err != nil {
-			fmt.Fprintln(stderr, "pqaudit: --fail-on:", err)
+			fmt.Fprintln(stderr, "pqinventory: --fail-on:", err)
 			return 2
 		}
 	}
@@ -72,7 +72,7 @@ Flags:
 	for _, a := range args {
 		t, err := probe.ParseTarget(a)
 		if err != nil {
-			fmt.Fprintln(stderr, "pqaudit:", err)
+			fmt.Fprintln(stderr, "pqinventory:", err)
 			return 2
 		}
 		targets = append(targets, t)
@@ -88,7 +88,7 @@ Flags:
 	}
 	if *format == "json" {
 		if err := report.JSON(stdout, version, res, shown); err != nil {
-			fmt.Fprintln(stderr, "pqaudit:", err)
+			fmt.Fprintln(stderr, "pqinventory:", err)
 			return 2
 		}
 	} else {
@@ -104,7 +104,7 @@ Flags:
 	}
 
 	if res.ServersProbed == 0 {
-		fmt.Fprintln(stderr, "pqaudit: no server could be probed")
+		fmt.Fprintln(stderr, "pqinventory: no server could be probed")
 		return 2
 	}
 	if *failOnFlag != "" {

@@ -1,6 +1,6 @@
-# Why pqaudit exists
+# Why pqinventory exists
 
-Governments and the largest tech companies tell organisations to do three things first: find where quantum-vulnerable cryptography (RSA, elliptic curves, classical key exchange) is used, rank it by risk, and migrate it on a fixed schedule. pqaudit does the finding and ranking. This file lists the sources, as of 7 December 2026.
+Governments and the largest tech companies tell organisations to do three things first: find where quantum-vulnerable cryptography (RSA, elliptic curves, classical key exchange) is used, rank it by risk, and migrate it on a fixed schedule. pqinventory does the finding and ranking. This file lists the sources, as of 7 December 2026.
 
 Items marked *(secondary)* come from news coverage because the primary page couldn't be read.
 
@@ -70,12 +70,12 @@ Items marked *(secondary)* come from news coverage because the primary page coul
 - A "NIST remains confident" statement quoted by blogs: not found on NIST's pages.
 - A US requirement for post-quantum algorithms in purchases from 1 January: only in secondary sources.
 
-## How pqaudit maps to this
+## How pqinventory maps to this
 
-| Requirement | Source | pqaudit |
+| Requirement | Source | pqinventory |
 |---|---|---|
 | Cryptographic inventory and discovery | EU roadmap, NIST IR 8547, OMB M-26-15, CISA, NCSC (2028), NSA | Scans files and computers for keys and certificates |
-| Discovery of data in transit | CISA | `pqaudit probe` reads TLS and SSH handshakes |
+| Discovery of data in transit | CISA | `pqinventory probe` reads TLS and SSH handshakes |
 | Prioritise by risk; "store now, decrypt later" first | EU roadmap, M-26-15, CSA | Classical key exchange is high; signatures are medium |
 | RSA and ECC deprecated 2030, disallowed 2035 | NIST IR 8547 | Flagged; ML-KEM, ML-DSA, SLH-DSA, LMS and XMSS are ok |
 | P-256 CAs blocked in Chrome from 15 March 2027 | Chrome Root Program | Rated high (critical after that date), in file scans and the TLS probe |

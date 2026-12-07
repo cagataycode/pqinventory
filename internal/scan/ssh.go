@@ -9,8 +9,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/cagataycode/pqaudit/internal/finding"
-	"github.com/cagataycode/pqaudit/internal/rules"
+	"github.com/cagataycode/pqinventory/internal/finding"
+	"github.com/cagataycode/pqinventory/internal/rules"
 )
 
 var sshKeyFiles = map[string]bool{"authorized_keys": true, "authorized_keys2": true, "known_hosts": true}

@@ -22,7 +22,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cagataycode/pqaudit/internal/finding"
+	"github.com/cagataycode/pqinventory/internal/finding"
 )
 
 // Fixtures are generated per test run so no private keys live in the repo.

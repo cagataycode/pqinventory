@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cagataycode/pqaudit/internal/finding"
+	"github.com/cagataycode/pqinventory/internal/finding"
 )
 
 func TestParseTarget(t *testing.T) {

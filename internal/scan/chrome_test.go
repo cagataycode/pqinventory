@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cagataycode/pqaudit/internal/finding"
+	"github.com/cagataycode/pqinventory/internal/finding"
 )
 
 func TestChromeP256CA(t *testing.T) {

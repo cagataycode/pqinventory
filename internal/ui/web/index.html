@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>pqaudit</title>
+<title>pqinventory</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css">
 <script src="/app.js" defer></script>
@@ -12,13 +12,13 @@
 <body>
 <header class="masthead">
   <div class="brand">
-    <h1 class="visually-hidden">pqaudit</h1>
-<pre class="wordmark" aria-hidden="true">██████╗  ██████╗  █████╗ ██╗   ██╗██████╗ ██╗████████╗
-██╔══██╗██╔═══██╗██╔══██╗██║   ██║██╔══██╗██║╚══██╔══╝
-██████╔╝██║   ██║███████║██║   ██║██║  ██║██║   ██║   
-██╔═══╝ ██║▄▄ ██║██╔══██║██║   ██║██║  ██║██║   ██║   
-██║     ╚██████╔╝██║  ██║╚██████╔╝██████╔╝██║   ██║   
-╚═╝      ╚══▀▀═╝ ╚═╝  ╚═╝ ╚═════╝ ╚═════╝ ╚═╝   ╚═╝   </pre>
+    <h1 class="visually-hidden">pqinventory</h1>
+<pre class="wordmark" aria-hidden="true">██████╗  ██████╗ ██╗███╗   ██╗██╗   ██╗███████╗███╗   ██╗████████╗ ██████╗ ██████╗ ██╗   ██╗
+██╔══██╗██╔═══██╗██║████╗  ██║██║   ██║██╔════╝████╗  ██║╚══██╔══╝██╔═══██╗██╔══██╗╚██╗ ██╔╝
+██████╔╝██║   ██║██║██╔██╗ ██║██║   ██║█████╗  ██╔██╗ ██║   ██║   ██║   ██║██████╔╝ ╚████╔╝ 
+██╔═══╝ ██║▄▄ ██║██║██║╚██╗██║╚██╗ ██╔╝██╔══╝  ██║╚██╗██║   ██║   ██║   ██║██╔══██╗  ╚██╔╝  
+██║     ╚██████╔╝██║██║ ╚████║ ╚████╔╝ ███████╗██║ ╚████║   ██║   ╚██████╔╝██║  ██║   ██║   
+╚═╝      ╚══▀▀═╝ ╚═╝╚═╝  ╚═══╝  ╚═══╝  ╚══════╝╚═╝  ╚═══╝   ╚═╝    ╚═════╝ ╚═╝  ╚═╝   ╚═╝   </pre>
     <p class="tagline">Post-quantum crypto scanner <span id="version" class="version"></span></p>
   </div>
 
@@ -66,7 +66,7 @@
       </div>
       <div class="row options">
         <p id="targets-hint" class="hint">Separate servers with spaces or new lines. TLS on port 443 unless you give a port;
-          port 22, <code>user@host</code> or <code>ssh://</code> means SSH. pqaudit reads the handshake and hangs up: it never logs in.</p>
+          port 22, <code>user@host</code> or <code>ssh://</code> means SSH. pqinventory reads the handshake and hangs up: it never logs in.</p>
         <span class="shortcuts">Try
           <button type="button" class="link" data-targets="github.com git@github.com cloudflare.com">github.com and cloudflare.com</button>
         </span>

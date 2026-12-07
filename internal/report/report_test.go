@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/cagataycode/pqaudit/internal/finding"
-	"github.com/cagataycode/pqaudit/internal/scan"
+	"github.com/cagataycode/pqinventory/internal/finding"
+	"github.com/cagataycode/pqinventory/internal/scan"
 )
 
 func sshKey(file string, line int, alg string, bits int, fp string) finding.Finding {

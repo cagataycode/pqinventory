@@ -50,7 +50,7 @@ func get(t *testing.T, c *http.Client, url string, header bool) (int, []byte) {
 	t.Helper()
 	req, _ := http.NewRequest("GET", url, nil)
 	if header {
-		req.Header.Set("X-PQAudit", "1")
+		req.Header.Set("X-PQInventory", "1")
 	}
 	res, err := c.Do(req)
 	if err != nil {
@@ -101,7 +101,7 @@ func TestAPINeedsHeader(t *testing.T) {
 	s, base := startServer(t, ".")
 	c := client(t, s)
 	if code, _ := get(t, c, base+"/api/info", false); code != http.StatusForbidden {
-		t.Errorf("API without X-PQAudit header: status %d, want 403", code)
+		t.Errorf("API without X-PQInventory header: status %d, want 403", code)
 	}
 	code, body := get(t, c, base+"/api/info", true)
 	if code != 200 || !strings.Contains(string(body), `"version":"test"`) {
@@ -115,7 +115,7 @@ func TestRejectsOtherHosts(t *testing.T) {
 	c := client(t, s)
 	req, _ := http.NewRequest("GET", base+"/api/info", nil)
 	req.Host = "evil.example"
-	req.Header.Set("X-PQAudit", "1")
+	req.Header.Set("X-PQInventory", "1")
 	res, err := c.Do(req)
 	if err != nil {
 		t.Fatal(err)
@@ -217,7 +217,7 @@ func TestScanAPIScopes(t *testing.T) {
 		pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(k)}), 0o600)
 	t.Setenv("HOME", home)
 
-	s, base := startServer(t, "") // pqaudit ui with no path
+	s, base := startServer(t, "") // pqinventory ui with no path
 	c := client(t, s)
 	for _, query := range []string{"", "?scope=common"} {
 		code, body := get(t, c, base+"/api/scan"+query, true)
@@ -256,7 +256,7 @@ func TestProbeAPI(t *testing.T) {
 	probeURL := func(targets string) string { return base + "/api/probe?targets=" + url.QueryEscape(targets) }
 
 	if code, _ := get(t, c, probeURL(addr), false); code != http.StatusForbidden {
-		t.Errorf("probe without X-PQAudit header: status %d, want 403", code)
+		t.Errorf("probe without X-PQInventory header: status %d, want 403", code)
 	}
 
 	// The same server twice, with a comma and a new line: probed once.
