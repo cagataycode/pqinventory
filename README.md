@@ -151,3 +151,8 @@ go test ./...
 
 Planned next: checks for crypto in source code and config files (Go, Python,
 JS/TS, Java, SSH, nginx), SARIF and CycloneDX output, and a GitHub Action.
+
+## Security and license
+
+To report a vulnerability, see [SECURITY.md](SECURITY.md). pqaudit is under the
+[Apache License 2.0](LICENSE).
