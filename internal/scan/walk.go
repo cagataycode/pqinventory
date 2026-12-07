@@ -1,4 +1,4 @@
-// Package scan walks a directory and finds keys and certificates.
+// Package scan finds keys and certificates in a folder, or on this computer.
 package scan
 
 import (
@@ -36,6 +36,8 @@ type Result struct {
 	Gitignored    []string // paths the root .gitignore kept out; folders end in "/"
 	Denied        []string // files and folders this account may not read; folders end in "/"
 	MaxFileSize   int64    // the limit used
+	Scope         string   // a general scan's scope (see Scope); "" for a folder scan
+	Locations     []string // where a general scan looked
 	Errors        []string
 }
 
