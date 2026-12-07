@@ -1,8 +1,8 @@
 # pqaudit
 
 Quantum computers will break RSA, elliptic-curve keys and today's key exchange.
-pqaudit finds where you use them, in a project's files and on live servers,
-ranks what it finds by urgency, and says what to move to.
+pqaudit finds where you use them: on your computer, in a project and on live
+servers. It ranks what it finds by urgency and says what to move to.
 
 It only reads. It never changes a file or logs in anywhere, and it connects
 only to the servers you ask it to probe.
@@ -16,6 +16,29 @@ go install .
 ```
 
 This puts `pqaudit` in `~/go/bin`. Or build it in place with `go build -o pqaudit .`.
+
+## Scan your computer
+
+```
+pqaudit
+```
+
+With no path, pqaudit looks where keys and certificates usually live: `~/.ssh`,
+`/etc/ssh`, the system's trust stores, Docker and Kubernetes folders, Java
+keystores, mkcert and Let's Encrypt. This takes a second. To look further:
+
+| Scope | What it reads | Time |
+|---|---|---|
+| `--scope common` (default) | The usual key locations | Seconds |
+| `--scope home` | The usual key locations, plus every file in your home folder except `~/Library` and package caches | Seconds to minutes |
+| `--scope disk` | Everything your account can read, except other mounted disks and system folders such as `/dev` | 15 minutes or more |
+
+A long scan shows a running file count. Unlike a project scan, a computer scan
+also reads files listed in `.gitignore`, since secrets often live there.
+
+Files your account can't read are counted, not shown as errors, and
+`--verbose` lists them. On macOS, your terminal needs Full Disk Access to read
+folders such as Mail and Photos.
 
 ## Scan a project
 
@@ -67,9 +90,14 @@ servers that still accept `diffie-hellman-group1-sha1`, are critical.
 pqaudit ui
 ```
 
-This opens the same scanner as a web page with risk filters, search, server
-probes and JSON export. Only your machine can reach it, and only through the
-link it prints, which carries a new secret token each time it starts.
+This opens the same scanner as a web page, with a choice of what to scan (key
+locations, home folder, whole disk or one folder), risk filters, search, server
+probes and JSON export. It scans the usual key locations as it opens, and
+`pqaudit ui ./my-project` starts on a folder instead. A home or disk scan waits
+until you press Scan.
+
+Only your machine can reach it, and only through the link it prints, which
+carries a new secret token each time it starts.
 
 ## Risk levels
 
@@ -99,10 +127,11 @@ report always says what it didn't read.
 
 | Flag | What it does |
 |---|---|
+| `--scope home` | How much of your computer to scan when no path is given: `common`, `home` or `disk` |
 | `--format json` | Machine-readable output, one entry per finding |
 | `--min-risk high` | Hide findings below a level |
 | `--fail-on high` | Exit with code 1 if anything is at or above a level (for CI) |
-| `--no-gitignore` | Also scan files listed in `.gitignore` |
+| `--no-gitignore` | Also scan files listed in a project's `.gitignore` |
 | `--max-size 10` | Read files up to 10 MiB (default 2) |
 | `-v`, `--verbose` | Reasons, fingerprints and every location |
 | `--no-banner` | Skip the logo |
