@@ -76,6 +76,10 @@ live there, so use `--no-gitignore` for a full audit.
 pqaudit probe example.com git@github.com 10.0.0.5:8443
 ```
 
+**Only probe servers you own or have permission to test.** Even a handshake
+read can break the law where you or the server are, or your employer's or
+provider's rules, if you aren't allowed to scan that server.
+
 A plain host name means TLS on port 443. Port 22, `user@host` or `ssh://` means
 SSH. pqaudit reads the server's handshake and hangs up, the way a port check would.
 
