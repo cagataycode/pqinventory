@@ -209,6 +209,43 @@ func TestScanAPI(t *testing.T) {
 	}
 }
 
+func TestScanAPIScopes(t *testing.T) {
+	home := t.TempDir()
+	k, _ := rsa.GenerateKey(rand.Reader, 1024)
+	os.MkdirAll(filepath.Join(home, ".ssh"), 0o700)
+	os.WriteFile(filepath.Join(home, ".ssh", "old.pem"),
+		pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(k)}), 0o600)
+	t.Setenv("HOME", home)
+
+	s, base := startServer(t, "") // pqaudit ui with no path
+	c := client(t, s)
+	for _, query := range []string{"", "?scope=common"} {
+		code, body := get(t, c, base+"/api/scan"+query, true)
+		var res scanResponse
+		if err := json.Unmarshal(body, &res); err != nil || code != 200 {
+			t.Fatalf("scan%s: status %d, %v, %s", query, code, err, body)
+		}
+		found := false
+		for _, g := range res.Groups {
+			for _, f := range g.Findings {
+				found = found || f.File == "~/.ssh/old.pem"
+			}
+		}
+		if res.Scope != "common" || res.Path != "" || !found || res.Denied == nil {
+			t.Errorf("scan%s: scope %q, path %q, found ~/.ssh/old.pem: %v, denied %v", query, res.Scope, res.Path, found, res.Denied)
+		}
+	}
+
+	code, body := get(t, c, base+"/api/scan?scope=everything", true)
+	if code != 400 || !strings.Contains(string(body), "unknown scope") {
+		t.Errorf("bad scope: status %d, body %s", code, body)
+	}
+	_, body = get(t, c, base+"/api/info", true)
+	if !strings.Contains(string(body), `"default_path":""`) {
+		t.Errorf("info without a path should have an empty default_path: %s", body)
+	}
+}
+
 func TestProbeAPI(t *testing.T) {
 	tlsSrv := httptest.NewTLSServer(http.NotFoundHandler()) // Go's defaults: X25519MLKEM768
 	t.Cleanup(tlsSrv.Close)

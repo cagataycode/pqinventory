@@ -22,7 +22,7 @@ func runUI(args []string, stdout, stderr io.Writer) int {
 	port := fs.Int("port", 0, "port to listen on (default: a free one)")
 	noOpen := fs.Bool("no-open", false, "don't open the browser")
 	fs.Usage = func() {
-		fmt.Fprintf(stderr, "Usage: pqaudit ui [flags] [path]\n\nOpens the scanner in your browser, starting with path (default: current folder).\nIt only serves this machine.\n\nFlags:\n")
+		fmt.Fprintf(stderr, "Usage: pqaudit ui [flags] [path]\n\nOpens the scanner in your browser. It starts by scanning where keys usually\nlive on this computer, or path if you give one. It only serves this machine.\n\nFlags:\n")
 		fs.PrintDefaults()
 	}
 	paths, err := parseInterspersed(fs, args)
@@ -33,7 +33,7 @@ func runUI(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "pqaudit ui: give at most one path")
 		return 2
 	}
-	start := "."
+	start := "" // the general scan
 	if len(paths) == 1 {
 		start = paths[0]
 	}

@@ -153,7 +153,17 @@ code {
   display: block;
   font-weight: 600;
   margin-bottom: 0.35rem;
+  padding: 0; /* also a <legend> */
 }
+
+/* What to scan: the same switch as Files / Servers, wrapping when narrow. */
+.scope {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.scope .mode { flex-wrap: wrap; }
 .row {
   display: flex;
   flex-wrap: wrap;

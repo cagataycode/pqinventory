@@ -41,7 +41,7 @@ const cookieName = "pqaudit_token"
 // Options configure the server.
 type Options struct {
 	Addr        string // listen address; default 127.0.0.1:0 (a free port)
-	DefaultPath string // folder shown when the page opens
+	DefaultPath string // folder scanned when the page opens; "" means the general scan
 	Version     string
 }
 
@@ -209,65 +209,102 @@ func (s *Server) display(p string) string {
 
 func (s *Server) handleInfo(w http.ResponseWriter, r *http.Request) {
 	def := s.defaultPath
-	if abs, err := s.expand(def); err == nil {
-		def = s.display(abs)
+	if def != "" {
+		if abs, err := s.expand(def); err == nil {
+			def = s.display(abs)
+		}
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"version": s.version, "default_path": def})
 }
 
 type scanResponse struct {
-	Path       string             `json:"path"`
-	Summary    report.Summary     `json:"summary"`
-	Groups     []report.GroupJSON `json:"groups"`
-	Skipped    []string           `json:"skipped"`    // files over the size limit, not read
-	Gitignored []string           `json:"gitignored"` // listed in .gitignore, not read; folders end in "/"
-	MaxSize    string             `json:"max_size"`   // that limit, e.g. "2 MiB"
-	Errors     []string           `json:"errors"`
-	Duration   float64            `json:"duration_ms"`
+	Path    string             `json:"path"`  // the folder scanned; "" for a general scan
+	Scope   string             `json:"scope"` // a general scan's scope; "" for a folder
+	Summary report.Summary     `json:"summary"`
+	Groups  []report.GroupJSON `json:"groups"`
+	// The lists of what wasn't read stop at maxListed; Summary has the counts.
+	Skipped    []string `json:"skipped"`    // files over the size limit, not read
+	Gitignored []string `json:"gitignored"` // listed in .gitignore, not read; folders end in "/"
+	Denied     []string `json:"denied"`     // no permission to read; folders end in "/"
+	MaxSize    string   `json:"max_size"`   // the size limit, e.g. "2 MiB"
+	Errors     []string `json:"errors"`
+	Duration   float64  `json:"duration_ms"`
 }
 
+// maxListed caps each list of unread files in a response. A disk scan can
+// skip tens of thousands; the summary still has the full counts.
+const maxListed = 500
+
+// listed returns at most maxListed entries, and never nil, for the page.
+func listed(list []string) []string {
+	if list == nil {
+		return []string{}
+	}
+	return list[:min(len(list), maxListed)]
+}
+
+// handleScan scans a folder (path=) or this computer (scope=common, home or
+// disk). With neither, it scans the folder pqaudit ui was given, if any,
+// else the usual key locations.
 func (s *Server) handleScan(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
-	raw := q.Get("path")
-	if strings.TrimSpace(raw) == "" {
+	raw := strings.TrimSpace(q.Get("path"))
+	scopeName := q.Get("scope")
+	if raw == "" && scopeName == "" {
 		raw = s.defaultPath
 	}
-	p, err := s.expand(raw)
-	if err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
-		return
-	}
+	opts := scan.Options{UseGitignore: q.Get("gitignore") != "0", Context: r.Context()}
 	start := time.Now()
-	res, err := scan.Run(p, scan.Options{UseGitignore: q.Get("gitignore") != "0", Context: r.Context()})
-	if err != nil {
-		if r.Context().Err() != nil {
-			return // the page cancelled the scan
+	var res *scan.Result
+	var shown string
+	if raw != "" {
+		p, err := s.expand(raw)
+		if err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
 		}
-		msg := err.Error()
-		if errors.Is(err, fs.ErrNotExist) {
-			msg = "no such file or folder: " + s.display(p)
+		shown = s.display(p)
+		if res, err = scan.Run(p, opts); err != nil {
+			if r.Context().Err() != nil {
+				return // the page cancelled the scan
+			}
+			msg := err.Error()
+			if errors.Is(err, fs.ErrNotExist) {
+				msg = "no such file or folder: " + shown
+			}
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": msg})
+			return
 		}
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": msg})
-		return
+	} else {
+		scope := scan.ScopeCommon
+		if scopeName != "" {
+			var err error
+			if scope, err = scan.ParseScope(scopeName); err != nil {
+				writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+				return
+			}
+		}
+		var err error
+		if res, err = scan.RunGeneral(scope, opts); err != nil {
+			if r.Context().Err() != nil {
+				return // the page cancelled the scan
+			}
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+			return
+		}
 	}
 	errs := res.Errors
 	if errs == nil {
 		errs = []string{}
 	}
-	skipped := res.Skipped
-	if skipped == nil {
-		skipped = []string{}
-	}
-	ignored := res.Gitignored
-	if ignored == nil {
-		ignored = []string{}
-	}
 	writeJSON(w, http.StatusOK, scanResponse{
-		Path:       s.display(p),
+		Path:       shown,
+		Scope:      res.Scope,
 		Summary:    report.Summarize(res, res.Findings),
 		Groups:     report.Groups(res.Findings),
-		Skipped:    skipped,
-		Gitignored: ignored,
+		Skipped:    listed(res.Skipped),
+		Gitignored: listed(res.Gitignored),
+		Denied:     listed(res.Denied),
 		MaxSize:    report.Size(res.MaxFileSize),
 		Errors:     errs,
 		Duration:   float64(time.Since(start).Microseconds()) / 1000,

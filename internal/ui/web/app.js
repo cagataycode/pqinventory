@@ -19,6 +19,28 @@ const els = {
   clearFilters: $("#clear-filters"),
   toggleAll: $("#toggle-all"), exportBtn: $("#export"), groups: $("#groups"),
   warnings: $("#warnings"), tip: $("#tip"), version: $("#version"),
+  scopeHint: $("#scope-hint"), folderOnly: document.querySelectorAll(".folder-only"),
+};
+
+// What the Files tab can scan. "folder" is one folder or file; the others
+// are general scans of this computer.
+const SCOPES = {
+  common: {
+    label: "Usual key locations",
+    hint: "Where keys usually live: ~/.ssh, /etc/ssh, trust stores, Docker and Kubernetes folders, Java keystores. Takes seconds.",
+    busy: "Scanning the usual key locations…",
+  },
+  home: {
+    label: "Home folder",
+    hint: "The usual key locations, plus every file in your home folder except ~/Library and package caches. Can take a few minutes.",
+    busy: "Scanning your home folder… This can take a few minutes.",
+  },
+  disk: {
+    label: "Whole disk",
+    hint: "Everything your account can read. Can take a long time; Cancel stops it.",
+    busy: "Scanning the whole disk… This can take a long time.",
+  },
+  folder: { label: "One folder", hint: "", busy: "" },
 };
 const forms = {
   files: $("#scan-form"),
@@ -57,6 +79,10 @@ function h(tag, props = {}, ...children) {
 const richText = (text) => text.split("`").map((part, i) => (i % 2 ? h("code", {}, part) : part));
 
 const plural = (n, one, many = one + "s") => `${n.toLocaleString()} ${n === 1 ? one : many}`;
+// listCount names how many paths a capped list stands for: "2 files and
+// 1 folder" when the whole list is here, else the total.
+const listCount = (list, total) =>
+  list.length === total ? pathCount(list) : plural(total, "file or folder", "files and folders");
 // "2 files and 1 folder", for paths whose folders end in "/".
 const pathCount = (paths) => {
   const dirs = paths.filter((p) => p.endsWith("/")).length;
@@ -129,22 +155,45 @@ async function run(mode, path, params, busyText, done) {
   }
 }
 
+const selectedScope = () => document.querySelector("input[name=scope]:checked").value;
+
+// setScope shows the folder box only for "One folder" and says what the
+// other scopes cover. Choosing doesn't scan: Scan does.
+function setScope(scope) {
+  for (const radio of document.querySelectorAll("input[name=scope]")) radio.checked = radio.value === scope;
+  const folder = scope === "folder";
+  for (const el of els.folderOnly) el.hidden = !folder;
+  els.scopeHint.hidden = folder;
+  els.scopeHint.textContent = SCOPES[scope].hint;
+}
+
+// idlePrompt is the status before the first scan of a scope that doesn't run on load.
+const idlePrompt = (scope) =>
+  scope === "folder" ? "Type a folder or file to scan." : `Press Scan to scan the ${SCOPES[scope].label.toLowerCase()}.`;
+
 function scanNow() {
+  const scope = selectedScope();
   const path = els.path.value.trim();
-  run("files", "/api/scan", { path, gitignore: els.gitignore.checked ? "1" : "0" },
-    `Scanning ${path || "the current folder"}…`,
+  if (scope === "folder" && !path) {
+    setStatus("files", "Type a folder or file to scan.", "error");
+    els.path.focus();
+    return;
+  }
+  const params = scope === "folder" ? { path, gitignore: els.gitignore.checked ? "1" : "0" } : { scope };
+  run("files", "/api/scan", params, scope === "folder" ? `Scanning ${path}…` : SCOPES[scope].busy,
     (data) => {
-      localStorage.setItem("pqaudit.path", path);
+      localStorage.setItem("pqaudit.scope", scope);
+      if (scope === "folder") localStorage.setItem("pqaudit.path", path);
       const s = data.summary;
       const found = s.total
         ? `Found ${plural(s.total, "finding")} in ${plural(data.groups.length, "group")}.`
         : "No keys or certificates found.";
       // Say so when files weren't read, so an empty result isn't taken for a clean one.
       const parts = [found];
-      const n = data.skipped.length;
+      const n = s.files_skipped || 0;
       if (n) parts.push(`${plural(n, "file")} over ${data.max_size} ${n === 1 ? "wasn't" : "weren't"} read.`);
-      const ign = data.gitignored.length;
-      if (ign) parts.push(`${pathCount(data.gitignored)} listed in .gitignore ${ign === 1 ? "wasn't" : "weren't"} read.`);
+      if (s.gitignored) parts.push(`${listCount(data.gitignored, s.gitignored)} listed in .gitignore ${s.gitignored === 1 ? "wasn't" : "weren't"} read.`);
+      if (s.denied) parts.push(`${listCount(data.denied, s.denied)} couldn't be read: no permission.`);
       return parts.join(" ");
     });
 }
@@ -204,10 +253,14 @@ function render() {
     meta = [`${plural(s.servers_probed || 0, "server")} probed in ${fmtMs(d.duration_ms)}`];
     if (d.errors.length) meta.push(` · ${plural(d.errors.length, "server")} couldn't be reached`);
   } else {
-    meta = [h("span", { class: "path" }, d.path), ` · ${plural(s.files_scanned, "file")} scanned in ${fmtMs(d.duration_ms)}`];
+    const where = d.scope ? SCOPES[d.scope]?.label ?? d.scope : d.path;
+    meta = [h("span", { class: "path" }, where)];
+    if (d.scope === "common" && s.locations?.length) meta.push(` (${s.locations.join(", ")})`);
+    meta.push(` · ${plural(s.files_scanned, "file")} scanned in ${fmtMs(d.duration_ms)}`);
     if (s.third_party) meta.push(` · ${plural(s.third_party, "finding is", "findings are")} someone else's (server keys, CA bundles, public root CAs)`);
-    if (d.skipped.length) meta.push(` · ${plural(d.skipped.length, "file")} over ${d.max_size} not read`);
-    if (d.gitignored?.length) meta.push(` · ${pathCount(d.gitignored)} in .gitignore not read`);
+    if (s.files_skipped) meta.push(` · ${plural(s.files_skipped, "file")} over ${d.max_size} not read`);
+    if (s.gitignored) meta.push(` · ${listCount(d.gitignored, s.gitignored)} in .gitignore not read`);
+    if (s.denied) meta.push(` · ${listCount(d.denied, s.denied)} not readable (no permission)`);
   }
   els.meta.replaceChildren(...meta);
 
@@ -339,22 +392,31 @@ function findingsTable(findings) {
 }
 
 function renderWarnings(d) {
+  const s = d.summary;
   const skipped = d.skipped || [];
   const ignored = d.gitignored || [];
+  const denied = d.denied || [];
   const parts = [];
   if (state.mode === "servers") {
     if (d.errors.length) parts.push(`${plural(d.errors.length, "server")} couldn't be reached`);
   } else {
     if (d.errors.length) parts.push(`${plural(d.errors.length, "file")} couldn't be read`);
-    if (skipped.length) parts.push(`${plural(skipped.length, "file")} over ${d.max_size} not read`);
-    if (ignored.length) parts.push(`${pathCount(ignored)} in .gitignore not read`);
+    if (s.files_skipped) parts.push(`${plural(s.files_skipped, "file")} over ${d.max_size} not read`);
+    if (s.gitignored) parts.push(`${listCount(ignored, s.gitignored)} in .gitignore not read`);
+    if (s.denied) parts.push(`${listCount(denied, s.denied)} not readable (no permission)`);
   }
+  // The server sends at most a few hundred of each list; say how many more there are.
+  const more = (list, total) => (total > list.length ? [h("li", { class: "note" }, `…and ${plural(total - list.length, "more")}`)] : []);
   els.warnings.hidden = !parts.length;
   els.warnings.querySelector("summary").textContent = parts.join(" · ");
   els.warnings.querySelector("ul").replaceChildren(
     ...d.errors.map((e) => h("li", {}, e)),
     ...skipped.map((f) => h("li", {}, `${f}: over ${d.max_size}, not read (pqaudit --max-size reads it)`)),
-    ...ignored.map((f) => h("li", {}, `${f}: listed in .gitignore, not read (untick "Skip files listed in .gitignore" to read it)`)));
+    ...more(skipped, s.files_skipped || 0),
+    ...ignored.map((f) => h("li", {}, `${f}: listed in .gitignore, not read (untick "Skip files listed in .gitignore" to read it)`)),
+    ...more(ignored, s.gitignored || 0),
+    ...denied.map((f) => h("li", {}, `${f}: no permission to read`)),
+    ...more(denied, s.denied || 0));
 }
 
 function clearFilters() {
@@ -401,6 +463,14 @@ els.targets.addEventListener("keydown", (e) => {
     forms.servers.requestSubmit();
   }
 });
+
+for (const radio of document.querySelectorAll("input[name=scope]")) {
+  radio.addEventListener("change", () => {
+    setScope(radio.value);
+    // Until something has been scanned, the status says what Scan will do.
+    if (!state.data.files && !state.controller.files) setStatus("files", idlePrompt(radio.value));
+  });
+}
 
 for (const btn of document.querySelectorAll("[data-path]")) {
   btn.addEventListener("click", () => {
@@ -459,11 +529,12 @@ els.exportBtn.addEventListener("click", () => {
   const report = {
     tool: "pqaudit",
     version: state.version,
-    ...(servers ? { targets: d.targets } : { path: d.path }),
+    ...(servers ? { targets: d.targets } : d.scope ? { scope: d.scope } : { path: d.path }),
     summary: d.summary,
     findings: d.groups.flatMap((g) => g.findings),
     ...(d.skipped?.length ? { skipped: d.skipped } : {}),
     ...(d.gitignored?.length ? { gitignored: d.gitignored } : {}),
+    ...(d.denied?.length ? { denied: d.denied } : {}),
     errors: d.errors,
   };
   const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2) + "\n"], { type: "application/json" }));
@@ -482,15 +553,20 @@ els.exportBtn.addEventListener("click", () => {
     const info = await api("/api/info");
     state.version = info.version;
     els.version.textContent = `v${info.version}`;
-    els.path.value = localStorage.getItem("pqaudit.path") || info.default_path;
+    // A path given to `pqaudit ui` wins over what the page remembers.
+    els.path.value = info.default_path || localStorage.getItem("pqaudit.path") || "";
     els.targets.value = localStorage.getItem("pqaudit.targets") || "";
+    const saved = localStorage.getItem("pqaudit.scope");
+    setScope(info.default_path ? "folder" : SCOPES[saved] ? saved : "common");
   } catch (err) {
     setStatus(state.mode, err instanceof TypeError ? "Can't reach pqaudit. Is `pqaudit ui` still running?" : err.message, "error");
     return;
   }
   setMode(localStorage.getItem("pqaudit.mode") === "servers" ? "servers" : "files");
-  // Scanning files is local and quick, so it runs on load. Probing connects
-  // to other machines, so it waits for you to press Probe.
+  // A quick local scan runs on load. A home or disk scan can take minutes,
+  // and probing connects to other machines, so those wait for the button.
   setStatus("servers", "Press Probe to check the servers listed above.");
-  scanNow();
+  const scope = selectedScope();
+  if (scope === "home" || scope === "disk" || (scope === "folder" && !els.path.value)) setStatus("files", idlePrompt(scope));
+  else scanNow();
 })();

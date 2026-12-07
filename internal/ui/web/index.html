@@ -29,15 +29,25 @@
       <label><input type="radio" name="mode" value="servers"> Servers</label>
     </fieldset>
 
-    <form id="scan-form" class="scan-form" role="search" aria-label="Scan a folder" data-mode="files">
-      <label for="path" class="field-label">Folder or file to scan</label>
+    <form id="scan-form" class="scan-form" role="search" aria-label="Scan files" data-mode="files">
+      <fieldset class="scope" aria-describedby="scope-hint">
+        <legend class="field-label">What to scan</legend>
+        <div class="mode">
+          <label><input type="radio" name="scope" value="common" checked> Key locations</label>
+          <label><input type="radio" name="scope" value="home"> Home folder</label>
+          <label><input type="radio" name="scope" value="disk"> Whole disk</label>
+          <label><input type="radio" name="scope" value="folder"> One folder</label>
+        </div>
+      </fieldset>
+      <label for="path" class="field-label folder-only" hidden>Folder or file</label>
       <div class="row">
-        <input id="path" name="path" type="text" list="dirs" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="~/projects/my-app">
+        <input id="path" name="path" class="folder-only" type="text" list="dirs" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="~/projects/my-app" hidden>
         <datalist id="dirs"></datalist>
+        <p id="scope-hint" class="hint"></p>
         <button type="submit" class="primary" data-idle="Scan" data-busy="Scanning…">Scan</button>
         <button type="button" class="cancel" hidden>Cancel</button>
       </div>
-      <div class="row options">
+      <div class="row options folder-only" hidden>
         <label class="check"><input type="checkbox" id="gitignore" checked> Skip files listed in .gitignore</label>
         <span class="shortcuts">Try
           <button type="button" class="link" data-path="~/.ssh">~/.ssh</button>
