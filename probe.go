@@ -32,7 +32,7 @@ func runProbe(args []string, stdout, stderr io.Writer) int {
 
 Checks whether servers use post-quantum key exchange. pqaudit reads what each
 server offers during the handshake and hangs up: it never logs in and sends
-no data over the connection.
+no data over the connection. Only probe servers you own or may test.
 
 Servers:
   example.com, example.com:8443, https://example.com   TLS (default port 443)
