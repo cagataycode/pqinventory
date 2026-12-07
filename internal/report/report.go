@@ -20,6 +20,9 @@ type Summary struct {
 	ServersProbed int            `json:"servers_probed,omitempty"`
 	FilesSkipped  int            `json:"files_skipped,omitempty"` // over the size limit, not read
 	Gitignored    int            `json:"gitignored,omitempty"`    // files and folders .gitignore kept out, not read
+	Denied        int            `json:"denied,omitempty"`        // files and folders this account may not read
+	Scope         string         `json:"scope,omitempty"`         // a general scan's scope: common, home or disk
+	Locations     []string       `json:"locations,omitempty"`     // where a general scan looked
 	Total         int            `json:"total"`
 	ThirdParty    int            `json:"third_party"`
 	Counts        map[string]int `json:"counts"`
@@ -29,7 +32,8 @@ type Summary struct {
 func Summarize(res *scan.Result, fs []finding.Finding) Summary { return summarize(res, fs) }
 
 func summarize(res *scan.Result, fs []finding.Finding) Summary {
-	s := Summary{FilesScanned: res.FilesScanned, ServersProbed: res.ServersProbed, FilesSkipped: len(res.Skipped), Gitignored: len(res.Gitignored), Total: len(fs), Counts: map[string]int{}}
+	s := Summary{FilesScanned: res.FilesScanned, ServersProbed: res.ServersProbed, FilesSkipped: len(res.Skipped), Gitignored: len(res.Gitignored), Denied: len(res.Denied),
+		Scope: res.Scope, Locations: res.Locations, Total: len(fs), Counts: map[string]int{}}
 	for _, f := range fs {
 		s.Counts[f.Risk.String()]++
 		if f.ThirdParty {
@@ -51,8 +55,9 @@ func JSON(w io.Writer, version string, res *scan.Result, fs []finding.Finding) e
 		Findings   []finding.Finding `json:"findings"`
 		Skipped    []string          `json:"skipped,omitempty"`    // files over the size limit, not read
 		Gitignored []string          `json:"gitignored,omitempty"` // listed in .gitignore, not read; folders end in "/"
+		Denied     []string          `json:"denied,omitempty"`     // no permission to read; folders end in "/"
 		Errors     []string          `json:"errors,omitempty"`
-	}{"pqaudit", version, summarize(res, fs), fs, res.Skipped, res.Gitignored, res.Errors}
+	}{"pqaudit", version, summarize(res, fs), fs, res.Skipped, res.Gitignored, res.Denied, res.Errors}
 	enc := json.NewEncoder(w)
 	enc.SetIndent("", "  ")
 	return enc.Encode(out)
@@ -357,13 +362,18 @@ func Table(w io.Writer, res *scan.Result, fs []finding.Finding, opt Options) {
 
 	s := summarize(res, fs)
 	scanned := "Scanned " + plural(s.FilesScanned, "file", "files")
+	if where, ok := scopeWhere[s.Scope]; ok {
+		scanned += " " + where
+	}
 	if s.ServersProbed > 0 {
 		scanned = "Probed " + plural(s.ServersProbed, "server", "servers")
 	}
 	if s.Total == 0 {
 		fmt.Fprintf(w, "%s: no findings.\n", scanned)
+		looked(w, res, opt)
 		skipped(w, res, opt)
 		gitignored(w, res, opt)
+		denied(w, res, opt)
 		return
 	}
 	var parts []string
@@ -378,8 +388,10 @@ func Table(w io.Writer, res *scan.Result, fs []finding.Finding, opt Options) {
 		fmt.Fprintf(w, "%s someone else's (server keys, CA bundles, public root CAs): you can't migrate %s yourself.\n",
 			plural(s.ThirdParty, "finding is", "findings are"), map[bool]string{true: "it", false: "them"}[s.ThirdParty == 1])
 	}
+	looked(w, res, opt)
 	skipped(w, res, opt)
 	gitignored(w, res, opt)
+	denied(w, res, opt)
 	if !opt.Verbose {
 		fmt.Fprintln(w, "Run with --verbose for reasons, fingerprints and every location.")
 	}
@@ -399,6 +411,52 @@ func skipped(w io.Writer, res *scan.Result, opt Options) {
 	fmt.Fprintf(w, "Didn't read %s over %s (--max-size reads them):\n", n, Size(res.MaxFileSize))
 	for _, f := range res.Skipped {
 		fmt.Fprintf(w, "  %s\n", f)
+	}
+}
+
+// scopeWhere finishes "Scanned 52 files ..." for a general scan.
+var scopeWhere = map[string]string{
+	"common": "in the usual key locations",
+	"home":   "in your home folder and the usual key locations",
+	"disk":   "on the whole disk",
+}
+
+// looked says where a general scan looked, and how to look further.
+func looked(w io.Writer, res *scan.Result, opt Options) {
+	switch res.Scope {
+	case "common":
+		if len(res.Locations) == 0 {
+			fmt.Fprintln(w, "None of the usual key locations exist here.")
+		} else {
+			fmt.Fprintf(w, "Looked in %s.\n", strings.Join(res.Locations, ", "))
+		}
+		fmt.Fprintln(w, "--scope home or --scope disk looks further; give a path to scan one folder.")
+	case "home":
+		if opt.Verbose {
+			fmt.Fprintf(w, "Looked in %s.\n", strings.Join(res.Locations, ", "))
+		}
+		fmt.Fprintln(w, "Left out ~/Library and package caches; --scope disk looks further.")
+	case "disk":
+		if opt.Verbose {
+			fmt.Fprintf(w, "Looked in %s.\n", strings.Join(res.Locations, ", "))
+		}
+		fmt.Fprintln(w, "Left out other mounted disks, system views such as /dev, and package caches.")
+	}
+}
+
+// denied says what this account wasn't allowed to read.
+func denied(w io.Writer, res *scan.Result, opt Options) {
+	if len(res.Denied) == 0 {
+		return
+	}
+	n := pathCount(res.Denied)
+	if !opt.Verbose {
+		fmt.Fprintf(w, "Couldn't read %s: no permission (--verbose lists them).\n", n)
+		return
+	}
+	fmt.Fprintf(w, "Couldn't read %s: no permission.\n", n)
+	for _, p := range res.Denied {
+		fmt.Fprintf(w, "  %s\n", p)
 	}
 }
 
@@ -472,5 +530,17 @@ func plural(n int, one, many string) string {
 	if n == 1 {
 		return "1 " + one
 	}
-	return fmt.Sprintf("%d %s", n, many)
+	return Count(n) + " " + many
+}
+
+// Count writes a number with thousands separators: 1234567 is "1,234,567".
+func Count(n int) string {
+	if n < 0 {
+		return "-" + Count(-n)
+	}
+	s := strconv.Itoa(n)
+	for i := len(s) - 3; i > 0; i -= 3 {
+		s = s[:i] + "," + s[i:]
+	}
+	return s
 }

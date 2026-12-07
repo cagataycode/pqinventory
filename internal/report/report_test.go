@@ -211,6 +211,46 @@ func TestGitignoredPaths(t *testing.T) {
 	}
 }
 
+func TestGeneralScanSummary(t *testing.T) {
+	res := &scan.Result{FilesScanned: 1234, Scope: "common", Locations: []string{"~/.ssh", "/etc/ssh"},
+		Denied: []string{"/etc/ssh/ssh_host_ed25519_key", "/private/var/root/"}}
+	var out bytes.Buffer
+	Table(&out, res, nil, Options{})
+	for _, want := range []string{
+		"Scanned 1,234 files in the usual key locations: no findings.",
+		"Looked in ~/.ssh, /etc/ssh.",
+		"--scope home or --scope disk looks further",
+		"Couldn't read 1 file and 1 folder: no permission (--verbose lists them).",
+	} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("missing %q in:\n%s", want, out.String())
+		}
+	}
+
+	var js bytes.Buffer
+	if err := JSON(&js, "test", res, nil); err != nil {
+		t.Fatal(err)
+	}
+	var got struct {
+		Summary Summary  `json:"summary"`
+		Denied  []string `json:"denied"`
+	}
+	if err := json.Unmarshal(js.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.Summary.Scope != "common" || len(got.Summary.Locations) != 2 || got.Summary.Denied != 2 || len(got.Denied) != 2 {
+		t.Errorf("JSON summary %+v denied %v", got.Summary, got.Denied)
+	}
+}
+
+func TestCount(t *testing.T) {
+	for n, want := range map[int]string{0: "0", 999: "999", 1000: "1,000", 1234567: "1,234,567", -4500: "-4,500"} {
+		if got := Count(n); got != want {
+			t.Errorf("Count(%d) = %q, want %q", n, got, want)
+		}
+	}
+}
+
 func TestSize(t *testing.T) {
 	for n, want := range map[int64]string{2 << 20: "2 MiB", 512 << 10: "512 KiB", 1000: "1000 bytes"} {
 		if got := Size(n); got != want {
