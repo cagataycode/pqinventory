@@ -45,9 +45,25 @@ const (
 		"so it takes the longest to migrate, and devices may only get one at manufacture."
 	FixRootCA = "Plan a post-quantum root (ML-DSA, FIPS 204) and start putting it on clients now, alongside this one, so you can switch when you need to."
 
+	// SmallCurveInterim is the step in between for a curve NIST is dropping early.
+	SmallCurveInterim    = "If you can't by the end of 2027, use ECDSA P-384 or RSA-3072 until you can."
+	SmallCurveInterimSSH = "If you still need clients or servers older than 10.6 at the end of 2027, replace this key with an ECDSA P-384 one (`ssh-keygen -t ecdsa -b 384`) until you don't."
+
+	reasonSmallCurve = "Signature algorithm broken by a large quantum computer (Shor's algorithm), on a curve under 384 bits. " +
+		"NIST deprecated these curves, including P-256 and Ed25519, on 30 December 2026 and disallows signing with them after 2027. " +
+		"The US government asks to move off them quickly."
+
 	reasonSign = "Signature algorithm broken by a large quantum computer (Shor's algorithm). Signatures can't be recorded now and broken later, so this is less urgent than key exchange."
 	reasonKEX  = "Key exchange broken by a large quantum computer. Traffic recorded today can be decrypted later (harvest-now-decrypt-later)."
 )
+
+// SmallCurve says whether a signature algorithm uses an elliptic curve under
+// 384 bits that isn't broken today, such as P-256 or Ed25519. NIST disallows
+// these after 2027, five years before P-384 and RSA (transition timelines,
+// 30 December 2026).
+func SmallCurve(alg string, bits int) bool {
+	return alg == "Ed25519" || alg == "ECDSA" && bits >= 256 && bits < 384
+}
 
 // Classify rates an algorithm. bits is the key size, or 0 when unknown.
 func Classify(alg string, bits int, use Usage) Verdict {
@@ -70,7 +86,9 @@ func Classify(alg string, bits int, use Usage) Verdict {
 		return Verdict{finding.Critical,
 			"Elliptic curves under 256 bits are below today's minimum strength.",
 			"Replace now. " + FixSign}
-	case alg == "ECDSA" || alg == "Ed25519" || alg == "Ed448":
+	case SmallCurve(alg, bits):
+		return Verdict{finding.High, reasonSmallCurve, FixSign + " " + SmallCurveInterim}
+	case alg == "ECDSA" || alg == "Ed448":
 		return Verdict{finding.Medium, reasonSign, FixSign}
 	case alg == "X25519" || alg == "X448" || alg == "ECDH":
 		return Verdict{finding.High, reasonKEX, FixKEM}

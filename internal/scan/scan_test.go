@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"github.com/cagataycode/pqinventory/internal/finding"
+	"github.com/cagataycode/pqinventory/internal/rules"
 )
 
 // Fixtures are generated per test run so no private keys live in the repo.
@@ -187,15 +188,15 @@ func TestScanFixtures(t *testing.T) {
 		{"certs/signing.crt", "certificate", "RSA", 2048, finding.Medium, 1, ""},
 		{"certs/ca.crt", "certificate", "RSA", 2048, finding.High, 1, finding.ContextRootCA}, // self-signed, not in the trust store
 		{"certs/old.crt", "certificate", "RSA", 2048, finding.Low, 1, ""},
-		{"keys/ec.pem", "private-key", "ECDSA", 256, finding.Medium, 1, ""},
+		{"keys/ec.pem", "private-key", "ECDSA", 256, finding.High, 1, ""},
 		{"keys/x25519.pem", "public-key", "X25519", 256, finding.High, 1, ""},
 		{"keys/mldsa65.pem", "public-key", "ML-DSA-65", 0, finding.OK, 1, ""},
 		{"keys/mlkem768.pem", "public-key", "ML-KEM-768", 0, finding.OK, 1, ""},
-		{"ssh/id_ed25519.pub", "ssh-public-key", "Ed25519", 256, finding.Medium, 1, finding.ContextSSHLogin},
+		{"ssh/id_ed25519.pub", "ssh-public-key", "Ed25519", 256, finding.High, 1, finding.ContextSSHLogin},
 		// SSH keys only sign, so RSA is medium here, not high.
 		{"ssh/authorized_keys", "ssh-public-key", "RSA", 2048, finding.Medium, 3, finding.ContextSSHLogin},
-		{"ssh/id_ed25519", "ssh-private-key", "Ed25519", 256, finding.Medium, 1, finding.ContextSSHLogin},
-		{"src/config.go", "public-key", "ECDSA", 256, finding.Medium, 3, ""},
+		{"ssh/id_ed25519", "ssh-private-key", "Ed25519", 256, finding.High, 1, finding.ContextSSHLogin},
+		{"src/config.go", "public-key", "ECDSA", 256, finding.High, 3, ""},
 		// Critical RSA-1024, but only in a test folder.
 		{"app/tests/legacy.pem", "private-key", "RSA", 1024, finding.Low, 1, finding.ContextTest},
 	}
@@ -220,6 +221,11 @@ func TestScanFixtures(t *testing.T) {
 	}
 	if notes := byFile(t, res, "app/tests/legacy.pem").Notes; len(notes) != 1 || !strings.Contains(notes[0], "rated low, not critical") {
 		t.Errorf("test key notes = %v, want a note explaining the lowered rating", notes)
+	}
+
+	// A small curve is high, but an SSH key still gets the SSH advice.
+	if f := byFile(t, res, "ssh/id_ed25519"); !strings.HasPrefix(f.Fix, sshLoginFix) || !strings.Contains(f.Fix, "ECDSA P-384") {
+		t.Errorf("id_ed25519 fix = %q, want the SSH advice and the P-384 step", f.Fix)
 	}
 
 	// The private key and its .pub are the same key, as ssh-keygen -l would say.
@@ -337,7 +343,7 @@ func TestMain(m *testing.M) {
 }
 
 func TestRootCAs(t *testing.T) {
-	newKey := func() *ecdsa.PrivateKey { return must(ecdsa.GenerateKey(elliptic.P256(), rand.Reader)) }
+	newKey := func() *ecdsa.PrivateKey { return must(ecdsa.GenerateKey(elliptic.P384(), rand.Reader)) } // medium unless its context says otherwise
 	keyPEM := func(k *ecdsa.PrivateKey) string { return pemStr("PRIVATE KEY", must(x509.MarshalPKCS8PrivateKey(k))) }
 	serial := int64(0)
 	// makeCert issues a certificate for key, signed by parent (self-signed if parent is nil).
@@ -380,6 +386,9 @@ func TestRootCAs(t *testing.T) {
 	}
 	t.Cleanup(func() { testTrust.roots = map[string]bool{} })
 
+	_, smallPEM := makeCert("P-256 Root CA", must(ecdsa.GenerateKey(elliptic.P256(), rand.Reader)), nil, nil, true, nextYear)
+
+	write(t, root, "small/ca.crt", smallPEM)
 	write(t, root, "pki/ca.crt", caPEM)
 	write(t, root, "pki/private/ca.key", keyPEM(caKey))
 	write(t, root, "pki/issuing.crt", interPEM)
@@ -428,6 +437,13 @@ func TestRootCAs(t *testing.T) {
 		if f.Risk != finding.High || f.Context != finding.ContextRootCA {
 			t.Errorf("cluster/ca.pem %s: got %s/%q, want high/root-ca", f.Kind, f.Risk, f.Context)
 		}
+	}
+
+	// A P-256 root is urgent twice: it's a trust anchor, and NIST drops the curve early.
+	if f := byFile(t, res, "small/ca.crt"); f.Risk != finding.High || f.Context != finding.ContextRootCA ||
+		!strings.HasPrefix(f.Reason, rules.ReasonRootCA) || !strings.Contains(f.Reason, "disallows signing with them after 2027") ||
+		f.Fix != rules.FixRootCA+" "+rules.SmallCurveInterim {
+		t.Errorf("small/ca.crt: got %s/%q, reason %q, fix %q", f.Risk, f.Context, f.Reason, f.Fix)
 	}
 
 	// Without a trust store, a public root can't be told from your own: no rating change.
@@ -480,7 +496,7 @@ func TestSigningFile(t *testing.T) {
 
 func TestCodeSigning(t *testing.T) {
 	root := t.TempDir()
-	ec := must(ecdsa.GenerateKey(elliptic.P256(), rand.Reader))
+	ec := must(ecdsa.GenerateKey(elliptic.P384(), rand.Reader)) // medium unless its context says otherwise
 	rsaKey := must(rsa.GenerateKey(rand.Reader, 2048))
 	nextYear := time.Now().AddDate(1, 0, 0)
 	cert := func(notAfter time.Time, ku x509.KeyUsage, eku ...x509.ExtKeyUsage) string {
@@ -507,7 +523,8 @@ func TestCodeSigning(t *testing.T) {
 	write(t, root, "firmware/fw_sign_legacy.pem", pemStr("RSA PRIVATE KEY", x509.MarshalPKCS1PrivateKey(must(rsa.GenerateKey(rand.Reader, 1024)))))
 	write(t, root, "android/security/platform.pk8", string(must(x509.MarshalPKCS8PrivateKey(rsaKey))))
 	write(t, root, "tests/firmware-signing.pem", ecKey)
-	write(t, root, "keys/jwt_signing_key.pem", pemStr("PRIVATE KEY", must(x509.MarshalPKCS8PrivateKey(must(ecdsa.GenerateKey(elliptic.P256(), rand.Reader))))))
+	write(t, root, "keys/jwt_signing_key.pem", pemStr("PRIVATE KEY", must(x509.MarshalPKCS8PrivateKey(must(ecdsa.GenerateKey(elliptic.P384(), rand.Reader))))))
+	write(t, root, "mcuboot/root-ec-p256.pem", pemStr("PRIVATE KEY", must(x509.MarshalPKCS8PrivateKey(must(ecdsa.GenerateKey(elliptic.P256(), rand.Reader))))))
 	write(t, root, "keys/firmware-signing-lms.pem", pemStr("PUBLIC KEY", spki(t, asn1.ObjectIdentifier{1, 2, 840, 113549, 1, 9, 16, 3, 17}, 60)))
 
 	res := must(Run(root, Options{}))
@@ -524,6 +541,7 @@ func TestCodeSigning(t *testing.T) {
 		{"firmware/secure_boot_signing_key.pem", "private-key", finding.High, finding.ContextSigning, "because of its file name, secure_boot_signing_key.pem"},
 		{"firmware/fw_sign_legacy.pem", "private-key", finding.Critical, finding.ContextSigning, "because of its file name"},
 		{"android/security/platform.pk8", "private-key", finding.High, finding.ContextSigning, "platform.pk8 uses Android's signing key format"},
+		{"mcuboot/root-ec-p256.pem", "private-key", finding.High, finding.ContextSigning, "treated as a code or firmware signing key because root-ec-p256.pem"},
 		{"tests/firmware-signing.pem", "private-key", finding.Low, finding.ContextSigning, "rated low, not high: in a test folder"},
 		{"keys/jwt_signing_key.pem", "private-key", finding.Medium, finding.ContextGeneral, ""},
 		{"keys/firmware-signing-lms.pem", "public-key", finding.OK, finding.ContextSigning, "because of its file name"},
@@ -555,6 +573,11 @@ func TestCodeSigning(t *testing.T) {
 	// High because it signs, so the reason must say that, not "may also encrypt".
 	if f := byFile(t, res, "firmware/secure_boot_signing_key.pem"); !strings.HasPrefix(f.Reason, "Signs code or firmware") {
 		t.Errorf("secure_boot_signing_key.pem reason = %q", f.Reason)
+	}
+	// Urgent twice: it signs firmware, and NIST drops the curve early.
+	if f := byFile(t, res, "mcuboot/root-ec-p256.pem"); !strings.HasPrefix(f.Reason, rules.ReasonCodeSign) ||
+		!strings.Contains(f.Reason, "disallows signing with them after 2027") || f.Fix != rules.FixCodeSign+" "+rules.SmallCurveInterim {
+		t.Errorf("root-ec-p256.pem: reason %q, fix %q", f.Reason, f.Fix)
 	}
 	if f := byFile(t, res, "keys/firmware-signing-lms.pem"); f.Algorithm != "HSS/LMS" {
 		t.Errorf("firmware-signing-lms.pem algorithm = %q, want HSS/LMS", f.Algorithm)

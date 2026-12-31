@@ -106,7 +106,7 @@ Chrome, Firefox, Let's Encrypt, OpenSSH and Google Trust Services were already m
 |---|---|---|
 | Cryptographic inventory and discovery | EU roadmap, NIST IR 8547, OMB M-26-15, CISA, NCSC (2028), NSA | Scans files and computers for keys and certificates |
 | Discovery of data in transit | CISA | `pqinventory probe` reads TLS and SSH handshakes |
-| Prioritise by risk; "store now, decrypt later" first | EU roadmap, M-26-15, CSA | Classical key exchange is high; signatures are medium |
-| RSA and ECC deprecated, then disallowed (2027 for small curves, 2032 for the rest) | NIST timelines | Flagged; ML-KEM, ML-DSA, SLH-DSA, LMS and XMSS are ok |
+| Prioritise by risk; "store now, decrypt later" first | EU roadmap, M-26-15, CSA | Classical key exchange is high; signatures are medium, except on small curves |
+| RSA and ECC deprecated, then disallowed (2027 for small curves, 2032 for the rest) | NIST timelines | P-256 and Ed25519 are high, P-384 and RSA signing keys medium; ML-KEM, ML-DSA, SLH-DSA, LMS and XMSS are ok |
 | P-256 CAs blocked in Chrome from 15 March 2027 | Chrome Root Program | Rated high (critical after that date), in file scans and the TLS probe |
 | Post-quantum SSH keys | OpenSSH 10.6 | `ssh-mldsa44-ed25519` is rated ok |
