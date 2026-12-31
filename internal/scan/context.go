@@ -66,8 +66,11 @@ func applyContext(name string, fs []finding.Finding) {
 			}
 		case f.Kind == "ssh-public-key" || f.Kind == "ssh-private-key":
 			f.Context = finding.ContextSSHLogin
-			if f.Risk == finding.Medium {
+			switch {
+			case f.Risk == finding.Medium:
 				f.Fix = sshLoginFix
+			case rules.SmallCurve(f.Algorithm, f.KeyBits):
+				f.Fix = sshLoginFix + " " + rules.SmallCurveInterimSSH
 			}
 		case f.Kind == "certificate" && certs >= caBundleMin:
 			f.Context = finding.ContextCABundle
@@ -107,9 +110,10 @@ func applyContext(name string, fs []finding.Finding) {
 }
 
 // Signatures are normally medium: they can't be recorded now and forged later.
-// Two kinds are high, because they're hard to replace once deployed: keys that
-// sign code or firmware (checked for years by verifiers that may never be
-// updated) and your own root CAs (every client must trust a new root first).
+// Small curves are high wherever they are (see rules.SmallCurve). Two other kinds
+// are high because they're hard to replace once deployed: keys that sign code or
+// firmware (checked for years by verifiers that may never be updated) and your
+// own root CAs (every client must trust a new root first).
 
 func markSigning(f *finding.Finding, why string) {
 	promote(f, finding.ContextSigning, "a code or firmware signing key", why, rules.ReasonCodeSign, rules.FixCodeSign)
@@ -126,6 +130,11 @@ func promote(f *finding.Finding, context, what, why, reason, fix string) {
 	case f.Risk == finding.Medium:
 		f.Notes = append(f.Notes, "rated high, not medium: "+note)
 		f.Risk, f.Reason, f.Fix = finding.High, reason, fix
+	case f.Risk == finding.High && rules.SmallCurve(f.Algorithm, f.KeyBits):
+		// Urgent for both reasons, so give both.
+		f.Notes = append(f.Notes, note)
+		f.Reason = reason + " " + f.Reason
+		f.Fix = fix + " " + strings.TrimPrefix(f.Fix, rules.FixSign+" ")
 	case f.Risk == finding.High && f.Kind != "certificate":
 		// A bare RSA key is high because it might also encrypt; now we know what it does.
 		f.Notes = append(f.Notes, note)

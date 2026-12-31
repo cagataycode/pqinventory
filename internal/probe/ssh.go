@@ -196,8 +196,11 @@ func sshFindings(addr, software string, kex, hostKeys []string) []finding.Findin
 		f.Algorithm, f.Curve, f.KeyBits = fam.alg, fam.curve, fam.bits
 		v := rules.Classify(fam.alg, fam.bits, rules.Signature)
 		f.Risk, f.Reason, f.Fix = v.Risk, v.Reason, v.Fix
-		if v.Risk == finding.Medium {
+		switch {
+		case v.Risk == finding.Medium:
 			f.Fix = fixSSHHostKey
+		case rules.SmallCurve(fam.alg, fam.bits):
+			f.Fix = fixSSHHostKey + " " + rules.SmallCurveInterimSSH
 		}
 		f.Detail = "offered as " + strings.Join(fam.names, ", ")
 		if fam.alg == "RSA" {

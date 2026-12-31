@@ -57,7 +57,7 @@ MEDIUM    RSA-3072          SSH key                        id_rsa, id_rsa.pub
 -- For information (low / ok) --
 
 LOW       ECDSA P-256       test private key               test/fixture.pem
-          Fix: Plan migration to ML-DSA (FIPS 204) or SLH-DSA (FIPS 205) for signatures.
+          Fix: Plan migration to ML-DSA (FIPS 204) or SLH-DSA (FIPS 205) for signatures. ...
 
 Scanned 6 files: 5 findings in 3 groups (2 high, 2 medium, 1 low).
 Didn't read 1 file listed in .gitignore, where secrets are often kept (--verbose lists it, --no-gitignore reads it).
@@ -111,8 +111,8 @@ carries a new secret token each time it starts.
 | Risk | Meaning | Examples |
 |---|---|---|
 | critical | Broken today | RSA under 2048 bits, DSA, SHA-1 certificates |
-| high | Breakable later, and urgent | Classical key exchange, keys that can encrypt, code-signing keys, your own root CAs, ECDSA P-256 CAs that chain to a public root (Chrome blocks them from 15 March 2027) |
-| medium | Breakable later, less urgent | Signing keys such as ECDSA and Ed25519 |
+| high | Breakable later, and urgent | Classical key exchange, keys that can encrypt, ECDSA P-256 and Ed25519 keys (NIST disallows signing with them after 2027), code-signing keys, your own root CAs, ECDSA P-256 CAs that chain to a public root (Chrome blocks them from 15 March 2027) |
+| medium | Breakable later, less urgent | Other signing keys, such as ECDSA P-384 and RSA SSH keys |
 | low | Someone else's, test-only or expired | `known_hosts`, CA bundles, test files, expired certificates |
 | ok | Already post-quantum | ML-KEM, ML-DSA, SLH-DSA, LMS, XMSS |
 

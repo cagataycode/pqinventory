@@ -21,8 +21,12 @@ func TestClassify(t *testing.T) {
 		{"RSA", 0, AnyUsage, finding.High},
 		{"DSA", 2048, Signature, finding.Critical},
 		{"ECDSA", 224, AnyUsage, finding.Critical},
-		{"ECDSA", 256, AnyUsage, finding.Medium},
-		{"Ed25519", 256, Signature, finding.Medium},
+		{"ECDSA", 256, AnyUsage, finding.High}, // NIST disallows curves under 384 bits after 2027
+		{"Ed25519", 256, Signature, finding.High},
+		{"ECDSA", 384, AnyUsage, finding.Medium},
+		{"ECDSA", 521, Signature, finding.Medium},
+		{"Ed448", 456, Signature, finding.Medium},
+		{"ECDSA", 0, AnyUsage, finding.Medium}, // curve unknown
 		{"X25519", 256, KeyExchange, finding.High},
 		{"ML-KEM-768", 0, AnyUsage, finding.OK},
 		{"ML-DSA-65", 0, AnyUsage, finding.OK},

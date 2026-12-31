@@ -81,8 +81,8 @@ func TestProbeTLSChromeP256Chain(t *testing.T) {
 			continue
 		}
 		got = append(got, f.Risk.String()+" "+f.Detail)
-		if strings.Contains(f.Detail, "server.test") && f.Risk != finding.Medium {
-			t.Errorf("site certificate: got %s, want medium (site keys aren't blocked)", f.Risk)
+		if strings.Contains(f.Detail, "server.test") && (f.Risk != finding.High || strings.Contains(f.Reason, "Chrome")) {
+			t.Errorf("site certificate: got %s, want high, but not because of Chrome (site keys aren't blocked): %s", f.Risk, f.Reason)
 		}
 		if !strings.Contains(f.Detail, "server.test") &&
 			(f.Risk != finding.High || f.Context != finding.ContextTLS || !strings.Contains(f.Reason, "Chrome")) {

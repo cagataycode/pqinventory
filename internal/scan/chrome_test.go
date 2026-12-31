@@ -43,17 +43,18 @@ func TestChromeP256CA(t *testing.T) {
 	corp, _ := issue("Corp P-256 CA", elliptic.P256(), private, privateKey, later)
 
 	for _, tt := range []struct {
-		c    *x509.Certificate
-		risk finding.Risk
+		c      *x509.Certificate
+		risk   finding.Risk
+		chrome bool // the reason names Chrome's block
 	}{
-		{blocked, finding.High},
-		{p384, finding.Medium},
-		{ends, finding.Medium}, // expires before the block starts
-		{corp, finding.Medium}, // Chrome's rule is for chains to public roots only
+		{blocked, finding.High, true},
+		{p384, finding.Medium, false},
+		{ends, finding.High, false}, // expires before the block starts
+		{corp, finding.High, false}, // Chrome's rule is for chains to public roots only
 	} {
 		f := certFinding(tt.c)
-		if f.Risk != tt.risk {
-			t.Errorf("%s: got %s, want %s (%s)", tt.c.Subject.CommonName, f.Risk, tt.risk, f.Reason)
+		if f.Risk != tt.risk || strings.Contains(f.Reason, "Chrome") != tt.chrome {
+			t.Errorf("%s: got %s, want %s, Chrome in the reason = %v (%s)", tt.c.Subject.CommonName, f.Risk, tt.risk, tt.chrome, f.Reason)
 		}
 	}
 	f := certFinding(blocked)

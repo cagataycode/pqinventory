@@ -155,7 +155,7 @@ func TestProbeTLS(t *testing.T) {
 			}
 
 			cert := byKind(t, fs, "certificate")
-			if cert.Algorithm != "ECDSA" || cert.Risk != finding.Medium || cert.Context != finding.ContextTLS ||
+			if cert.Algorithm != "ECDSA" || cert.Risk != finding.High || cert.Context != finding.ContextTLS ||
 				!strings.Contains(cert.Detail, "subject server.test") || !strings.Contains(cert.Detail, "issued by Test Issuing CA") {
 				t.Errorf("certificate: got %s/%s/%q, detail %q", cert.Algorithm, cert.Risk, cert.Context, cert.Detail)
 			}
@@ -228,8 +228,8 @@ func TestProbeSSH(t *testing.T) {
 			[]want{
 				{"ssh-key-exchange", "mlkem768x25519", finding.OK},
 				{"ssh-host-key", "RSA", finding.Medium},
-				{"ssh-host-key", "ECDSA", finding.Medium},
-				{"ssh-host-key", "Ed25519", finding.Medium},
+				{"ssh-host-key", "ECDSA", finding.High},
+				{"ssh-host-key", "Ed25519", finding.High},
 			},
 		},
 		{
@@ -238,7 +238,7 @@ func TestProbeSSH(t *testing.T) {
 			"ssh-ed25519",
 			[]want{
 				{"ssh-key-exchange", "sntrup761x25519", finding.OK},
-				{"ssh-host-key", "Ed25519", finding.Medium},
+				{"ssh-host-key", "Ed25519", finding.High},
 			},
 		},
 		{
@@ -279,6 +279,12 @@ func TestProbeSSH(t *testing.T) {
 	if ecdsa[1].Curve != "P-384" || ecdsa[1].KeyBits != 384 {
 		t.Errorf("ECDSA host key: got curve %q, %d bits", ecdsa[1].Curve, ecdsa[1].KeyBits)
 	}
+	if ecdsa[1].Risk != finding.Medium || ecdsa[1].Fix != fixSSHHostKey {
+		t.Errorf("P-384 host key: got %s, fix %q", ecdsa[1].Risk, ecdsa[1].Fix)
+	}
+	if f := mustSSH(t, "ssh-ed25519")[1]; !strings.HasPrefix(f.Fix, fixSSHHostKey) || !strings.Contains(f.Fix, "ECDSA P-384") {
+		t.Errorf("Ed25519 host key: fix %q, want the SSH advice and the P-384 step", f.Fix)
+	}
 }
 
 func mustSSH(t *testing.T, hostKeys string) []finding.Finding {
@@ -312,7 +318,7 @@ func TestProbeSSHErrors(t *testing.T) {
 
 func TestRun(t *testing.T) {
 	tlsAddr := tlsServer(t, &tls.Config{CurvePreferences: []tls.CurveID{tls.X25519}})
-	sshAddr := sshServer(t, "SSH-2.0-Test\r\n", kexInit("mlkem768x25519-sha256", "ssh-ed25519"))
+	sshAddr := sshServer(t, "SSH-2.0-Test\r\n", kexInit("mlkem768x25519-sha256", "ecdsa-sha2-nistp384"))
 	closed, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
