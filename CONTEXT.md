@@ -1,6 +1,6 @@
 # Why pqinventory exists
 
-Governments and the largest tech companies tell organisations to do three things first: find where quantum-vulnerable cryptography (RSA, elliptic curves, classical key exchange) is used, rank it by risk, and migrate it on a fixed schedule. pqinventory does the finding and ranking. This file lists the sources, as of 14 December 2026.
+Governments and the largest tech companies tell organisations to do three things first: find where quantum-vulnerable cryptography (RSA, elliptic curves, classical key exchange) is used, rank it by risk, and migrate it on a fixed schedule. pqinventory does the finding and ranking. This file lists the sources, as of 14 December 2026, plus the US statement and NIST dates of 30 December.
 
 Items marked *(secondary)* come from news coverage because the primary page couldn't be read.
 
@@ -24,8 +24,24 @@ Items marked *(secondary)* come from news coverage because the primary page coul
 - Member states would have to follow the EU roadmap. The Commission could impose binding, faster deadlines if attacks improve.
 - [Council document](https://data.consilium.europa.eu/doc/document/ST-16438-2026-INIT/en/pdf) · [GovInfoSecurity](https://www.govinfosecurity.com/europe-proposes-50-billion-euro-fund-for-quantum-tech-a-33525)
 
+### NIST transition timelines (30 Dec 2026)
+These dates replace the ones in NIST IR 8547 and SP 800-131A.
+
+| Algorithm | Deprecated | Disallowed |
+|---|---|---|
+| Elliptic curves under 384 bits, including P-256 and Ed25519 | now | after 2027 |
+| RSA (2048 bits or more), P-384 and larger curves, safe-prime Diffie-Hellman (2048 bits or more) | after 2028 | after 2032 (planned) |
+| DSA signing, Diffie-Hellman with FIPS 186-type parameters | | now |
+
+- Checking old signatures, and recomputing keys for data that is already protected, stays allowed after those dates as "legacy use".
+- A classical key exchange can stay as one half of a hybrid with ML-KEM, even after it's disallowed on its own.
+- The page doesn't list X25519, secp256k1 or pairing-based curves.
+- NIST gives two reasons: progress toward a quantum computer that can break this cryptography, and the recent findings by US AI labs. It says it "remains confident" in its post-quantum standards.
+- NIST will update the page as it assesses new research, so check it for the current dates.
+- [News](https://csrc.nist.gov/News/2026/accelerating-cryptographic-algorithm-transition) · [Timelines](https://csrc.nist.gov/projects/crypto-transitions/timelines) (also as JSON and CSV)
+
 ### NIST IR 8547, final (27 Oct 2026)
-- RSA, ECDSA, EdDSA, ECDH and finite-field DH are deprecated after 2030 and disallowed after 2035, at any key size.
+- Its dates (deprecated after 2030, disallowed after 2035) were replaced on 30 December. See above.
 - Tells organisations to treat the migration as a current priority, "beginning with cryptographic inventories".
 - [NIST IR 8547](https://csrc.nist.gov/pubs/ir/8547/final)
 
@@ -47,7 +63,7 @@ Items marked *(secondary)* come from news coverage because the primary page coul
 - Browsers, servers and cloud services should prefer post-quantum algorithms from 2025 and use them exclusively by 2033. Everything should be quantum-resistant by 2035.
 - [Entrust summary](https://www.entrust.com/resources/learn/what-is-cnsa-2-0)
 
-## News, 25 November to 14 December 2026
+## News, 25 November to 30 December 2026
 
 - **25 Nov: EU Quantum Act proposed.** See above.
 - **30 Nov: Anthropic publishes four lattice papers.** They describe a new quantum attack on Module-LWE and Module-SIS, the maths under ML-KEM and ML-DSA. Cloudflare, the NCSC and Singapore's CSA all call it purely theoretical: it would need billions of logical qubits and doesn't affect deployed systems. The papers are on [GitHub](https://github.com/anthropics/formal-math/tree/main/lattices) (not read).
@@ -67,15 +83,20 @@ Items marked *(secondary)* come from news coverage because the primary page coul
 - **5 Dec: OpenSSH changes ssh-keygen's default to ECDSA P-384.** Commit `5b63da2` makes `ssh-keygen` with no `-t` produce a P-384 key instead of Ed25519; a second commit changes the default signature algorithm order. Not in a release yet: 10.6p2 is still the latest. [Commit](https://github.com/openssh/openssh-portable/commit/5b63da24d393ec5f08ec4371e09b692fc86587a8)
 - **7 Dec: NYT reports the weakness is in elliptic curves.** According to unnamed sources, Anthropic found it in October and OpenAI reproduced it in November. Some reports say it needs no quantum computer. The curve isn't named and the severity is unknown; the companies' own statement doesn't mention elliptic curves. *(secondary)* [The Block](https://www.theblock.co/news/web3/2026-12-08-anthropic-openai-weakness-elliptic-curve-cryptography-nyt-451185)
 - **13 Dec: Hong Kong orders an inventory.** Government bureaus and departments must list their encrypted assets and the cryptography each system uses, as the first step toward post-quantum cryptography. No timetable. *(secondary)* [SCMP](https://www.scmp.com/news/hong-kong/society/article/3377884/hong-kong-weighs-move-post-quantum-cryptography-amid-ai-cyberthreat)
+- **30 Dec: US follow-up statement from ODNI, ONCD, NSA, CISA and NIST.** It names the algorithms to move first, for the private sector too. [NSA](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4687735/usg-follow-up-joint-statement-on-post-quantum-cryptography/) · [CISA](https://www.cisa.gov/news-events/news/usg-follow-joint-statement-post-quantum-cryptography)
+  - Most vulnerable, fix immediately: DSA, deprecated Diffie-Hellman groups (such as IKE groups 22, 23 and 24) and pairing-based elliptic curves.
+  - Move quickly: prime-field elliptic curves other than P-384 and P-521, such as P-256 and Ed25519.
+  - Move to NIST's post-quantum standards. Where a step in between is needed, use algorithms NIST still approves.
+  - Among systems with the same algorithm and exposure, high-value ones go first. Also weigh data that must stay secret for long, keys that others trust, exposure to the internet and how long the move takes.
+- **30 Dec: NIST brings its deadlines forward.** See above.
 
-Chrome, Firefox, Let's Encrypt, OpenSSH and Google Trust Services are all moving from 256-bit curves to P-384. That fits the NYT report, but no one has said which curve is affected.
+Chrome, Firefox, Let's Encrypt, OpenSSH and Google Trust Services were already moving from 256-bit curves to P-384. The 30 December statement now names those curves, but gives no details of the weakness or how severe it is.
 
 ### Also cited this month
 - **OpenSSH 10.6 (6 Oct 2026)** added the post-quantum SSH key type `ssh-mldsa44-ed25519` (ML-DSA-44 with Ed25519), and sshd now warns by default about key exchange that isn't post-quantum. 10.6p2 (5 Nov) allows it for SSH certificate authorities. [Release notes](https://www.openssh.org/releasenotes.html)
 - **Alice & Bob estimate (late Oct 2026):** about 22,600 cat qubits could break RSA-2048 in about 3 days. This is a resource estimate on the company's own assumptions, not a demonstration. [Coverage](https://aroundprague.cz/en/news/science/quantum-computer-with-22-593-cat-qubits-could-break-rsa-2048-in-3-14-days)
 
 ### Not confirmed
-- A "NIST remains confident" statement quoted by blogs, and a promised faster deprecation timeline: not found on NIST's pages (checked 14 Dec).
 - A US requirement for post-quantum algorithms in purchases from 1 January: only in secondary sources.
 - A cryptographic bill of materials due to CISA by 19 March 2027 under EO 14412: only in secondary sources. CISA has posted nothing on it (checked 14 Dec).
 
@@ -86,6 +107,6 @@ Chrome, Firefox, Let's Encrypt, OpenSSH and Google Trust Services are all moving
 | Cryptographic inventory and discovery | EU roadmap, NIST IR 8547, OMB M-26-15, CISA, NCSC (2028), NSA | Scans files and computers for keys and certificates |
 | Discovery of data in transit | CISA | `pqinventory probe` reads TLS and SSH handshakes |
 | Prioritise by risk; "store now, decrypt later" first | EU roadmap, M-26-15, CSA | Classical key exchange is high; signatures are medium |
-| RSA and ECC deprecated 2030, disallowed 2035 | NIST IR 8547 | Flagged; ML-KEM, ML-DSA, SLH-DSA, LMS and XMSS are ok |
+| RSA and ECC deprecated, then disallowed (2027 for small curves, 2032 for the rest) | NIST timelines | Flagged; ML-KEM, ML-DSA, SLH-DSA, LMS and XMSS are ok |
 | P-256 CAs blocked in Chrome from 15 March 2027 | Chrome Root Program | Rated high (critical after that date), in file scans and the TLS probe |
 | Post-quantum SSH keys | OpenSSH 10.6 | `ssh-mldsa44-ed25519` is rated ok |
